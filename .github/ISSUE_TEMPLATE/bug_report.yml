@@ -1,0 +1,86 @@
+name: Bug report
+description: Something doesn't work as the Readme says.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a vulnerability, don't open an issue: follow `SECURITY.md` instead.
+
+        **Look through logs and screenshots before you post them.** They can name your repositories, files and hosts. Never post the shared secret, an API key or a token.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead. Include the error the panel shows.
+    validations:
+      required: true
+  - type: input
+    id: forgejo
+    attributes:
+      label: Forgejo version
+      description: Usually at the bottom of its pages.
+      placeholder: "17.0.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Kind of page
+      options:
+        - A pull request's "Files changed"
+        - A commit
+        - A file view
+        - Another page, or not on a page
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Firefox 162
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Extension or userscript
+      options:
+        - Browser extension
+        - Userscript
+    validations:
+      required: true
+  - type: input
+    id: manager
+    attributes:
+      label: Userscript manager and version
+      description: Only for the userscript.
+      placeholder: Violentmonkey 2.50.0
+  - type: input
+    id: client-version
+    attributes:
+      label: Version of the extension or userscript
+      description: On the browser's extensions page, or in the userscript manager's list.
+  - type: input
+    id: backend
+    attributes:
+      label: Backend version
+      description: From `forgejo-ask status`, or the first lines of the backend's log.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode of the thread
+      description: The panel names it after "Agent sees".
+      options:
+        - checkout
+        - only the diff
+        - I don't know, or no thread was involved
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Backend log
+      description: The lines from around the time of the problem (`forgejo-ask logs`). Remove the names of private repositories, files and hosts first.
+      render: text

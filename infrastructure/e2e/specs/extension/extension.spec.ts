@@ -26,6 +26,14 @@ test.describe("the Chrome extension before a site is added", function () {
 
     await expect(menu.hint).toContainText("Forgejo Ask isn't running on this page.");
   });
+
+  test("fetches nothing through the relay while no backend address is stored", async function ({ run, options }) {
+    await options.open();
+
+    const answer = await options.relayAnswer(`${run.backendUrl}/v1/sessions/none`);
+
+    expect(answer).toBe("error");
+  });
 });
 
 test.describe("the Chrome extension on an added site", function () {
@@ -53,6 +61,25 @@ test.describe("the Chrome extension on an added site", function () {
 
     expect(values).not.toContain(run.secret);
     expect(values).not.toContain(run.backendUrl);
+  });
+
+  test("fetches the backend's API through the relay", async function ({ run, options }) {
+    const answer = await options.relayAnswer(`${run.backendUrl}/v1/sessions/none`);
+
+    expect(answer).toBe("status");
+  });
+
+  test("doesn't fetch another service on this machine through the relay", async function ({ run, options }) {
+    // The Forgejo is one: http on 127.0.0.1, on another port than the backend.
+    const answer = await options.relayAnswer(`${run.forgejoOrigin}/`);
+
+    expect(answer).toBe("error");
+  });
+
+  test("doesn't fetch a path of the backend outside its API through the relay", async function ({ run, options }) {
+    const answer = await options.relayAnswer(`${run.backendUrl}/`);
+
+    expect(answer).toBe("error");
   });
 
   test("streams the answer to a diff question into the panel", async function () {

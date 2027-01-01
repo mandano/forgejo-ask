@@ -1,0 +1,24 @@
+name: Idea or proposal
+description: Something Forgejo Ask should do, or do differently.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For anything larger than a small fix, open an issue like this one before you write code, so you don't write something that won't be taken. `CONTRIBUTING.md` says how changes get in.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The situation you are in and what is missing or in the way. A concrete example helps more than a general wish.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: Leave it empty if you only want to describe the problem.
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Data and privacy
+      description: Would this send, store or post anything it doesn't today? Nothing may be posted to Forgejo without the user's own click, and resolving a thread has to delete it everywhere.

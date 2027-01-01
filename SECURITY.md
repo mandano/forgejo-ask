@@ -32,6 +32,7 @@ What an injection can still do:
 - It listens on `127.0.0.1` only. Every question, and every request that reads or deletes something, needs the shared secret, and web pages of other origins are refused.
 - **Whoever has the shared secret is trusted.** They can spend your API credit, read the code your Forgejo token and local roots give access to, and delete sessions. There are no user accounts; don't share a backend, and don't make its port reachable from other computers.
 - Connections to the backend are plain http. They don't leave your computer.
+- The browser extension sends your requests from its background. That fetches only the `/v1/…` paths of the backend address in your settings, so a page of an added site can't use it to reach another service on your computer.
 
 ### What isn't protected
 

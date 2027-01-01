@@ -5,6 +5,7 @@ import ExtensionMenu from "../platform/ExtensionMenu";
 import ExtensionPlatform from "../platform/ExtensionPlatform";
 import PortTransport from "../relay/PortTransport";
 import RelayMessageGuard from "../relay/RelayMessageGuard";
+import SettledTransport from "../relay/SettledTransport";
 import type SiteList from "../sites/SiteList";
 import SiteListFactory from "../sites/SiteListFactory";
 import ExtensionValueStore from "../storage/ExtensionValueStore";
@@ -80,7 +81,8 @@ export default class ContentContext {
   /** Used once, for the runtime, so it isn't kept. */
   private platform(): ExtensionPlatform {
     const messages = new RelayMessageGuard();
-    const transport = new PortTransport(this._chrome.runtime, messages);
+    const relay = new PortTransport(this._chrome.runtime, messages);
+    const transport = new SettledTransport(this.values, relay);
     const menu = new ExtensionMenu(this._chrome.runtime);
     return new ExtensionPlatform(this.values, transport, menu);
   }

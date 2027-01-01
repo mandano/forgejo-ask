@@ -115,7 +115,7 @@ If Firefox shows an error instead of an answer, check that the extension may sti
 
 **To remove a site,** choose **Manage sites** → **Remove**. The extension stops working there at once. Only a page of the site can delete its threads, so the site is listed under "Being removed" until you next open a PR's changed files, a commit or a file there. That visit deletes the threads, and the browser's permission is given back. Do this for every site before you uninstall the extension: uninstalling deletes its settings, but not the threads in the sites' `localStorage`.
 
-Your requests go through the extension's background, not the page, so an https Forgejo works with the backend on http. The background reaches only `127.0.0.1` and `localhost`.
+Your requests go through the extension's background, not the page, so an https Forgejo works with the backend on http. The background reaches only `127.0.0.1` and `localhost`, and there only the `/v1/…` paths of the backend address in the settings.
 
 ## Userscript
 
