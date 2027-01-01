@@ -17,7 +17,7 @@ Unofficial. Not affiliated with or endorsed by the Forgejo project, Codeberg e.V
 - **Linux**, with systemd to install the backend as a service. [Trying it out](#try-it-without-installing) works without. Other systems aren't supported or checked.
 - **Rootless podman** 4.9.3 or newer with pasta (package `passt`).
 - **A model key:** a Claude API key from the [Claude Console](https://platform.claude.com/), billed per use. A Claude subscription doesn't work here. Other providers and local models answer from the diff only (see "Models").
-- **Firefox** 140 or newer, or **Chrome, Chromium or Edge** 116 or newer.
+- **Firefox** 142 or newer, or **Chrome, Chromium or Edge** 116 or newer.
 - **Forgejo 15 or 17** (see "Supported Forgejo versions").
 
 ## Quickstart
@@ -99,7 +99,7 @@ npm run in-container -- npm run build:extensions
 ### Install it
 
 - **Chrome, Chromium, Edge** (116 or newer): open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose `app/client/extension/chrome/dist/`. It stays installed across restarts. After a new build, click its reload button there.
-- **Firefox** (140 or newer), one of:
+- **Firefox** (142 or newer), one of:
   - **For a try:** open `about:debugging`, choose **This Firefox** → **Load Temporary Add-on** and pick `app/client/extension/firefox/dist/manifest.json`. It is gone after a restart.
   - **To keep it:** install a signed `.xpi` from a file, on `about:addons` → gear menu → **Install Add-on From File**. `npm run sign:firefox-extension` makes one in `app/client/extension/firefox/artifacts/`. That needs API keys from [addons.mozilla.org](https://addons.mozilla.org/developers/addon/api/key/) in `.env` or the keyring (`WEB_EXT_API_KEY`, `WEB_EXT_API_SECRET`), and it sends the extension and its source code to Mozilla, but no settings and no secret.
   - **Unsigned:** Firefox Developer Edition and Nightly install the zip that `npm run package:firefox-extension` writes to the same folder, once `xpinstall.signatures.required` is `false` in `about:config`.
