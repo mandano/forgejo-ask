@@ -1,12 +1,10 @@
 import assert from "node:assert";
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import NodeFileSystem from "../../src/files/NodeFileSystem";
+import type RetiredSessionRecordDto from "../../src/sessions/RetiredSessionRecordDto";
 import TranscriptStore from "../agent/TranscriptStore";
 import CreateAskRequest from "../ask/CreateAskRequest";
 import CreateTempDir from "../files/CreateTempDir";
-import LocalRepoFinder from "../local/LocalRepoFinder";
 import CreateSessionWorld from "./CreateSessionWorld";
 import type { SessionWorld } from "./CreateSessionWorld";
 
@@ -14,7 +12,7 @@ describe("SessionCleaner", function () {
   const temp = new CreateTempDir();
   const createRequest = new CreateAskRequest();
   const files = new NodeFileSystem();
-  const localRepoId = "0123456789abcdef0123456789abcdef";
+  const retired: RetiredSessionRecordDto = { sessionId: "55555555-5555-4555-8555-555555555555", mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 } };
 
   afterEach(async function () {
     await temp.remove();
@@ -24,14 +22,6 @@ describe("SessionCleaner", function () {
     const origin = await temp.run();
     const data = await temp.run();
     return new CreateSessionWorld().run(origin, data, transcripts);
-  }
-
-  async function createWorkingCopyWorld(): Promise<{ world: SessionWorld; folder: string }> {
-    const folder = await temp.run();
-    await writeFile(join(folder, "a.ts"), "kept\n");
-    const finder = new LocalRepoFinder([{ id: localRepoId, label: "demo", path: folder }]);
-    const world = await new CreateSessionWorld().run(await temp.run(), await temp.run(), undefined, finder);
-    return { world, folder };
   }
 
   it("deletes the transcript", async function () {
@@ -138,40 +128,31 @@ describe("SessionCleaner", function () {
     assert.strictEqual(await files.exists(bare), false);
   });
 
-  it("deletes a working-copy session's record", async function () {
-    const { world } = await createWorkingCopyWorld();
-    const session = await world.workingCopy.prepare(createRequest.run({ localRepoId }));
+  it("deletes the record of a session of the removed working-copy mode", async function () {
+    const world = await createWorld();
+    await world.registry.save(retired);
 
-    await world.cleaner.clean(session.sessionId);
+    await world.cleaner.clean(retired.sessionId);
 
-    assert.strictEqual(await world.registry.find(session.sessionId), undefined);
+    assert.strictEqual(await world.registry.find(retired.sessionId), undefined);
   });
 
-  it("deletes a working-copy session's transcript", async function () {
-    const { world } = await createWorkingCopyWorld();
-    const session = await world.workingCopy.prepare(createRequest.run({ localRepoId }));
-    world.transcripts.ids.add(session.sessionId);
+  it("deletes the transcript of a session of the removed working-copy mode", async function () {
+    const world = await createWorld();
+    await world.registry.save(retired);
+    world.transcripts.ids.add(retired.sessionId);
 
-    await world.cleaner.clean(session.sessionId);
+    await world.cleaner.clean(retired.sessionId);
 
     assert.strictEqual(world.transcripts.ids.size, 0);
   });
 
-  it("leaves the working copy's folder and its files alone", async function () {
-    const { world, folder } = await createWorkingCopyWorld();
-    const session = await world.workingCopy.prepare(createRequest.run({ localRepoId }));
-
-    await world.cleaner.clean(session.sessionId);
-
-    assert.strictEqual(await readFile(join(folder, "a.ts"), "utf8"), "kept\n");
-  });
-
-  it("keeps the bare clone of a checkout session when a working-copy session of the repository is resolved", async function () {
-    const { world } = await createWorkingCopyWorld();
+  it("keeps the bare clone of a checkout session when a session of the removed working-copy mode is resolved", async function () {
+    const world = await createWorld();
     await world.planner.prepare(createRequest.run());
-    const workingCopy = await world.workingCopy.prepare(createRequest.run({ localRepoId }));
+    await world.registry.save(retired);
 
-    await world.cleaner.clean(workingCopy.sessionId);
+    await world.cleaner.clean(retired.sessionId);
 
     const bare = world.paths.repoDir("http://localhost:3000/spike/demo");
     assert.strictEqual(await files.exists(bare), true);

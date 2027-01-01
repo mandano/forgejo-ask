@@ -87,34 +87,6 @@ describe("LocalRepoFinder", function () {
     assert.strictEqual(path, undefined);
   });
 
-  it("contains a clone of the repository", async function () {
-    const root = await temp.run();
-    await createRepo.run(join(root, "demo"), { origin: "http://localhost:3000/spike/demo.git" });
-
-    const found = await createFinder.run([root]).contains("spike/demo", await realpath(join(root, "demo")));
-
-    assert.strictEqual(found, true);
-  });
-
-  it("doesn't contain a clone of another repository", async function () {
-    const root = await temp.run();
-    await createRepo.run(join(root, "demo"), { origin: "http://localhost:3000/spike/demo.git" });
-
-    const found = await createFinder.run([root]).contains("spike/other", await realpath(join(root, "demo")));
-
-    assert.strictEqual(found, false);
-  });
-
-  it("doesn't contain a folder outside the roots", async function () {
-    const root = await temp.run();
-    const outside = await temp.run();
-    await createRepo.run(join(outside, "demo"), { origin: "http://localhost:3000/spike/demo.git" });
-
-    const found = await createFinder.run([root]).contains("spike/demo", await realpath(join(outside, "demo")));
-
-    assert.strictEqual(found, false);
-  });
-
   it("doesn't resolve the id of a clone that was moved away since it was offered", async function () {
     const root = await temp.run();
     await createRepo.run(join(root, "demo"), { origin: "http://localhost:3000/spike/demo.git" });

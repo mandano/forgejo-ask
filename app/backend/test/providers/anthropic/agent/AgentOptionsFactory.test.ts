@@ -72,14 +72,10 @@ describe("AgentOptionsFactory", function () {
     assert.strictEqual(matcher.onFailure, "block");
   });
 
-  it("blocks the tool result when the filter hook fails", function () {
+  it("registers no hook on tool results, which nothing filters", function () {
     const options = factory.create(run, new AbortController(), new ToolCallLog());
 
-    const matcher = options.hooks?.PostToolUse?.[0];
-    if (matcher === undefined) {
-      assert.fail("a PostToolUse hook should be registered");
-    }
-    assert.strictEqual(matcher.onFailure, "block");
+    assert.deepStrictEqual(Object.keys(options.hooks ?? {}), ["PreToolUse"]);
   });
 
   it("logs the run's tool calls", async function () {

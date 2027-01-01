@@ -13,7 +13,10 @@ type AppRuntime = {
   origin: string;
   reload: () => void;
   localStorage: Storage;
-  /** Bound to `window`: an unbound `fetch` throws "Illegal invocation" in Chromium. */
+  /**
+   * The page's `fetch`, for requests to the Forgejo site itself; the backend is reached through
+   * `platform` only. Bound to `window`: an unbound `fetch` throws "Illegal invocation" in Chromium.
+   */
   fetch: typeof globalThis.fetch;
   /** Bound to `window`, like `fetch`. */
   setTimeout: (callback: () => void, milliseconds: number) => unknown;

@@ -6,8 +6,12 @@ import type SessionRegistry from "./SessionRegistry";
 /**
  * A follow-up must ask in the mode its session started in: a thread keeps its mode. A `diff`
  * question ignores `sessionId`, and an id without a record starts a new session, so both pass.
+ * A session of the removed `working-copy` mode answers no more questions, so its record is never
+ * replaced and its transcript never resumed.
  */
 export default class SessionModeCheck implements SessionCheckInterface {
+  public static readonly RETIRED = "This thread was started in the working-copy mode, which was removed. Resolve the thread and start a new one.";
+
   public constructor(
     private readonly _registry: SessionRegistry,
     private readonly _defaultMode: AskMode,
@@ -24,6 +28,6 @@ export default class SessionModeCheck implements SessionCheckInterface {
       return undefined;
     }
 
-    return `mode ${mode} doesn't match the session's mode ${record.mode}; a thread keeps its mode`;
+    return SessionModeCheck.RETIRED;
   }
 }

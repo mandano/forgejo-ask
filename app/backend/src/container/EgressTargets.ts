@@ -3,7 +3,7 @@ import type ModelEndpoints from "../models/ModelEndpoints";
 
 /**
  * The URLs of everything the backend's container has to reach: the models' endpoints and, when a
- * mode uses git (`checkout`, `working-copy`), each Forgejo. The gateway allows their hosts only.
+ * mode uses git (`checkout`), each Forgejo. The gateway allows their hosts only.
  */
 export default class EgressTargets {
   public constructor(private readonly _endpoints: ModelEndpoints) {}

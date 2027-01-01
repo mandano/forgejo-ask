@@ -11,7 +11,6 @@ import SessionCleaner from "../../src/sessions/SessionCleaner";
 import SessionPlanner from "../../src/sessions/SessionPlanner";
 import type SessionRegistry from "../../src/sessions/SessionRegistry";
 import SessionTargets from "../../src/sessions/SessionTargets";
-import WorkingCopyPlanner from "../../src/sessions/WorkingCopyPlanner";
 import TranscriptStore from "../agent/TranscriptStore";
 import CreateOriginRepo from "../git/CreateOriginRepo";
 import CreateRepoCache from "../git/CreateRepoCache";
@@ -22,7 +21,6 @@ import IdGenerator from "./IdGenerator";
 
 export type SessionWorld = {
   planner: SessionPlanner;
-  workingCopy: WorkingCopyPlanner;
   cleaner: SessionCleaner;
   registry: SessionRegistry;
   worktrees: WorktreeManager;
@@ -40,9 +38,8 @@ export type SessionWorld = {
 };
 
 /**
- * Wires the planners and the cleaner the way the mode contexts do, on real git and files: an origin
+ * Wires the planner and the cleaner the way the mode contexts do, on real git and files: an origin
  * repository with PR 1 in `originDir` (its head is `headSha`), the backend data in `dataDir`. Transcripts stay in memory.
- * Both planners hand out ids from the same list.
  */
 export default class CreateSessionWorld {
   public static readonly IDS = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
@@ -68,8 +65,7 @@ export default class CreateSessionWorld {
     const targets = new SessionTargets();
     const fetcher = new CheckoutFetcher(repos, localRepos);
     const planner = new SessionPlanner(registry, fetcher, worktrees, transcripts, ids, lock, targets);
-    const workingCopy = new WorkingCopyPlanner(registry, localRepos, transcripts, ids, targets);
     const cleaner = new SessionCleaner(registry, transcripts, worktrees, repos, lock);
-    return { planner, workingCopy, cleaner, registry, worktrees, transcripts, paths, repos, repoIndex, lock, headSha, originDir, clock };
+    return { planner, cleaner, registry, worktrees, transcripts, paths, repos, repoIndex, lock, headSha, originDir, clock };
   }
 }

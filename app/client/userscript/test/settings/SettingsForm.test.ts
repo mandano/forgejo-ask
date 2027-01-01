@@ -36,7 +36,6 @@ describe("SettingsForm", function () {
     assert.deepStrictEqual(view.modes, [
       { mode: "diff", label: "only the diff" },
       { mode: "checkout", label: "checkout (not enabled on the backend)" },
-      { mode: "working-copy", label: "your working copy (not enabled on the backend)" },
     ]);
   });
 

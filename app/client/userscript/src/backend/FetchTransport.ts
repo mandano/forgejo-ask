@@ -4,8 +4,8 @@ import type TransportListenerInterface from "./TransportListenerInterface";
 import type TransportRequestDto from "./TransportRequestDto";
 
 /**
- * Streams with `fetch`. Works when Forgejo is served over http (no mixed content); the backend
- * allows the Forgejo origin through CORS.
+ * Streams with `fetch`. For the extension's background, whose `fetch` no page can reach; the
+ * userscript never sends the secret through the page's `fetch` (see `GmPlatform`).
  */
 export default class FetchTransport implements StreamingTransportInterface {
   public constructor(

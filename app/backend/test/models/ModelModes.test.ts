@@ -17,11 +17,11 @@ describe("ModelModes", function () {
   });
 
   it("keeps an openai-compatible model from an agent mode", function () {
-    assert.strictEqual(modes.serves(local, "working-copy"), false);
+    assert.strictEqual(modes.serves(local, "checkout"), false);
   });
 
   it("lists the enabled modes an anthropic model serves, in order", function () {
-    assert.deepStrictEqual(modes.of(opus, ["checkout", "diff", "working-copy"]), ["checkout", "diff", "working-copy"]);
+    assert.deepStrictEqual(modes.of(opus, ["checkout", "diff"]), ["checkout", "diff"]);
   });
 
   it("lists only diff for an openai-compatible model", function () {

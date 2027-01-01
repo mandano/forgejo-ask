@@ -10,9 +10,9 @@ import type SessionRegistry from "./SessionRegistry";
  * Resolving a thread deletes its transcript (with Claude Code's whole config folder for the
  * session), then its session record. For a checkout session it then deletes the worktree once no
  * other open session reads it, and the repository's bare clone once no open session reads that
- * repository, unless the clone is kept (it then expires later). A working-copy session has nothing
- * else: its folder is the reviewer's and is never touched. Without a record nothing is touched, so
- * a made-up id can't delete anything.
+ * repository, unless the clone is kept (it then expires later). A record of the removed
+ * `working-copy` mode has nothing else: its folder was the reviewer's and is never touched.
+ * Without a record nothing is touched, so a made-up id can't delete anything.
  */
 export default class SessionCleaner implements SessionCleanerInterface {
   public constructor(
@@ -30,7 +30,7 @@ export default class SessionCleaner implements SessionCleanerInterface {
     }
 
     await this._transcripts.remove(sessionId);
-    if (record.mode === "working-copy") {
+    if (record.mode !== "checkout") {
       await this._registry.remove(sessionId);
       return;
     }

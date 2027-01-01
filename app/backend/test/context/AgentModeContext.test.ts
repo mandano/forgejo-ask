@@ -8,8 +8,9 @@ import AskContext from "../../src/context/AskContext";
 import DataContext from "../../src/context/DataContext";
 import ModelCatalog from "../../src/models/ModelCatalog";
 import ModelRouter from "../../src/models/ModelRouter";
+import CheckoutFetcher from "../../src/sessions/CheckoutFetcher";
 import IdGenerator from "../../src/sessions/IdGenerator";
-import WorkingCopyPlanner from "../../src/sessions/WorkingCopyPlanner";
+import SessionPlanner from "../../src/sessions/SessionPlanner";
 import CreateBackendConfig from "../config/CreateBackendConfig";
 import CreateModelEntry from "../models/CreateModelEntry";
 import CreateAppRuntime from "./CreateAppRuntime";
@@ -22,8 +23,9 @@ describe("AgentModeContext", function () {
   it("routes each question to its model's streamer", function () {
     const config = new CreateBackendConfig().run();
     const data = new DataContext(config, runtime);
-    const { session, local, system } = data;
-    const planner = new WorkingCopyPlanner(session.registry, local.finder, session.transcripts, ids, session.targets);
+    const { session, repo, local, system } = data;
+    const fetcher = new CheckoutFetcher(repo.repos, local.finder);
+    const planner = new SessionPlanner(session.registry, fetcher, repo.worktrees, session.transcripts, ids, system.lock, session.targets);
     const toolGuard = new WorkspaceToolGuard(system.files);
     const policies = new CheckoutToolPolicyFactory(toolGuard);
     const context = new AgentModeContext(config, runtime, data, ask);
@@ -38,8 +40,9 @@ describe("AgentModeContext", function () {
     const models = new ModelCatalog([entry], entry.id);
     const config = new CreateBackendConfig().run({ models });
     const data = new DataContext(config, runtime);
-    const { session, local, system } = data;
-    const planner = new WorkingCopyPlanner(session.registry, local.finder, session.transcripts, ids, session.targets);
+    const { session, repo, local, system } = data;
+    const fetcher = new CheckoutFetcher(repo.repos, local.finder);
+    const planner = new SessionPlanner(session.registry, fetcher, repo.worktrees, session.transcripts, ids, system.lock, session.targets);
     const toolGuard = new WorkspaceToolGuard(system.files);
     const policies = new CheckoutToolPolicyFactory(toolGuard);
     const context = new AgentModeContext(config, runtime, data, ask);

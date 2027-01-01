@@ -23,6 +23,7 @@ describe("AppContext on an untrusted site", function () {
   const LOCKED = `.${ButtonLocker.LOCKED_CLASS}`;
   let document: Document;
   let fetch: Fetch;
+  let gm: Gm;
   let localStorage: WebStorage;
   let context: AppContext;
 
@@ -31,8 +32,8 @@ describe("AppContext on an untrusted site", function () {
     fetch = new Fetch();
     localStorage = new WebStorage();
     // A manager without stored values, so no site is trusted.
-    const gm = new Gm().api();
-    const platform = new GmPlatform(gm, "http:", (input) => fetch.run(input), new Timer());
+    gm = new Gm();
+    const platform = new GmPlatform(gm.api(), new Timer());
     const runtime = new CreateAppRuntime().run({
       document,
       pathname: CreatePageContext.PR_PATH,
@@ -76,7 +77,7 @@ describe("AppContext on an untrusted site", function () {
     context.start();
     await settled();
 
-    assert.deepStrictEqual(fetch.urls, []);
+    assert.deepStrictEqual([fetch.urls, gm.xhr.details], [[], undefined]);
   });
 
   it("opens the trust dialog from a grey button", function () {
@@ -106,7 +107,7 @@ describe("AppContext on an untrusted site", function () {
     trust();
     await settled();
 
-    assert.ok(fetch.urls.some((url) => url.includes("/v1/repos/spike/demo/capabilities?")));
+    assert.ok(gm.xhr.sent().url.includes("/v1/repos/spike/demo/capabilities?"));
   });
 
   it("opens the panel of the clicked button on Trust", function () {

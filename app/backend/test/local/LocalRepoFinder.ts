@@ -22,9 +22,4 @@ export default class LocalRepoFinder implements LocalRepoFinderInterface {
     const clone = this._clones.find((entry) => entry.id === id);
     return clone === undefined ? undefined : clone.path;
   }
-
-  public async contains(repo: string, path: string): Promise<boolean> {
-    this.repos.push(repo);
-    return this._clones.some((entry) => entry.path === path);
-  }
 }

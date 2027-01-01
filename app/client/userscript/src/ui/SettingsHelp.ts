@@ -37,10 +37,6 @@ export default class SettingsHelp {
         text: "the backend fetches the PR head (on a commit page or a file view, the page's commit) into its own cache, and the agent reads it with Read, Grep and Glob only. It can answer questions such as \"who else calls this?\", and on a file view it can follow the file's imports. Every file the agent reads is sent to the Claude API. The cache is deleted with the last resolved thread, unless you keep it for the repository below.",
       },
       {
-        term: "your working copy",
-        text: "the agent reads your own local clone as it is on disk, but only the files git tracks. Uncommitted changes in those files are sent to the Claude API too. It is off unless FORGEJO_ASK_MODES in the backend's .env lists working-copy.",
-      },
-      {
         term: "… (default)",
         text: "follows FORGEJO_ASK_MODE in the backend's .env (checkout unless you changed it), and the label shows its current value. Unlike picking that mode itself, it follows a later change of FORGEJO_ASK_MODE. While the backend gives no answer, its value is unknown and the label says why: \"default (backend not reached)\", \"default (secret not set)\" or \"default (secret rejected)\".",
       },
@@ -90,7 +86,7 @@ export default class SettingsHelp {
     hint: "Which model answers a new thread, in every repository, and so where your code goes.",
     details: [
       "The backend's owner lists the models in FORGEJO_ASK_MODELS in the backend's .env. Each is shown with where its data goes, for example \"Anthropic API\" or \"local, nothing leaves this machine\". The provider's own retention terms apply.",
-      "Only Claude models can answer in checkout and your working copy; the others answer in only the diff, marked \"not for …\". A model that can't answer in a thread's mode is skipped, and the next setting applies.",
+      "Only Claude models can answer in checkout; the others answer in only the diff, marked \"not for …\". A model that can't answer in a thread's mode is skipped, and the next setting applies.",
       {
         term: "… (default)",
         text: "follows FORGEJO_ASK_DEFAULT_MODEL in the backend's .env, and the label shows its current value. While the backend gives no answer, its value is unknown and the label says why: \"default (backend not reached)\", \"default (secret not set)\" or \"default (secret rejected)\".",
@@ -104,7 +100,7 @@ export default class SettingsHelp {
     hint: "Overrides the default model above, for this repository only.",
     details: [
       "Use it for a repository whose code should go to a local model, or to one provider. \"same as above\" uses the model for all repositories, named in brackets.",
-      "It is not a lock: if this model can't answer in a thread's mode (a non-Claude model in checkout or your working copy), the thread gets the next model in line. To keep such a repository local, also set its mode to only the diff. The panel shows the model before you ask.",
+      "It is not a lock: if this model can't answer in a thread's mode (a non-Claude model in checkout), the thread gets the next model in line. To keep such a repository local, also set its mode to only the diff. The panel shows the model before you ask.",
       "The models are the same as above. The setting is kept in your browser for this repository only.",
       SettingsHelp.NEW_THREADS_ONLY_MODEL,
     ],
@@ -114,14 +110,7 @@ export default class SettingsHelp {
     hint: "Which of your local clones the backend uses for this repository.",
     details: [
       "The backend found several git clones of this repository below the folders in FORGEJO_ASK_LOCAL_ROOTS. Only their paths relative to those folders are shown here.",
-      {
-        term: "checkout",
-        text: "a new session borrows the clone's git objects, so only what the clone lacks is downloaded from Forgejo. The agent still reads only the PR head (or the page's commit), never your folder.",
-      },
-      {
-        term: "your working copy",
-        text: "the agent reads this folder's tracked files as they are on disk.",
-      },
+      "A new checkout session borrows the clone's git objects, so only what the clone lacks is downloaded from Forgejo. The agent still reads only the PR head (or the page's commit), never your folder.",
       "Your folder is only read, never written. \"none\" fetches everything from Forgejo.",
     ],
   };

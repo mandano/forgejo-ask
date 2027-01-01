@@ -74,26 +74,14 @@ describe("SessionRecordGuard", function () {
     assert.strictEqual(guard.check({ ...record, mode: "diff" }), undefined);
   });
 
-  it("accepts a working-copy record", function () {
-    const record = { sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 }, folder: "/home/u/demo" };
+  it("reads a record of the removed working-copy mode without its folder, so it can still be deleted", function () {
+    const record = { sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 } };
 
-    assert.deepStrictEqual(guard.check({ ...record, extra: 1 }), record);
-  });
-
-  it("rejects a working-copy record without folder", function () {
-    const record = { sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", pr: 1 };
-
-    assert.strictEqual(guard.check(record), undefined);
+    assert.deepStrictEqual(guard.check({ ...record, folder: "/home/u/demo" }), record);
   });
 
   it("keeps the model of a checkout record", function () {
     const record = new CreateSessionRecord().run({ model: "opus" });
-
-    assert.deepStrictEqual(guard.check(record), record);
-  });
-
-  it("keeps the model of a working-copy record", function () {
-    const record = { sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 }, folder: "/home/u/demo", model: "opus" };
 
     assert.deepStrictEqual(guard.check(record), record);
   });
@@ -115,10 +103,12 @@ describe("SessionRecordGuard", function () {
     assert.deepStrictEqual(guard.check({ ...record, model: 7 }), record);
   });
 
-  it("doesn't read a working-copy record's worktree as its folder", function () {
+  it("doesn't read a worktree from a record of the removed working-copy mode", function () {
     const record = { sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", pr: 1, worktree: "/w" };
 
-    assert.strictEqual(guard.check(record), undefined);
+    const checked = guard.check(record);
+
+    assert.strictEqual(checked !== undefined && "worktree" in checked, false);
   });
 
   it("keeps the last use of a checkout record", function () {
@@ -127,8 +117,8 @@ describe("SessionRecordGuard", function () {
     assert.deepStrictEqual(guard.check(record), record);
   });
 
-  it("keeps the last use of a working-copy record", function () {
-    const record = { sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 }, folder: "/home/u/demo", lastUsedAt: "2026-12-20T10:00:00.000Z" };
+  it("keeps the last use of a record of the removed working-copy mode, so it expires", function () {
+    const record = { sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 }, lastUsedAt: "2026-12-20T10:00:00.000Z" };
 
     assert.deepStrictEqual(guard.check(record), record);
   });
@@ -140,7 +130,7 @@ describe("SessionRecordGuard", function () {
   });
 
   it("puts a record from before several instances on the first one", function () {
-    const record = guard.check({ sessionId: "s1", mode: "working-copy", repo: "spike/demo", target: { kind: "pr", pr: 1 }, folder: "/home/me/demo" });
+    const record = guard.check({ sessionId: "s1", mode: "checkout", repo: "spike/demo", target: { kind: "pr", pr: 1 }, sha: "a".repeat(40), worktree: "/w/1" });
 
     if (record === undefined) {
       assert.fail("the record should be readable");

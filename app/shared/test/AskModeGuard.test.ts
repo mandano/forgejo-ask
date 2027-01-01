@@ -13,8 +13,8 @@ describe("AskModeGuard", function () {
     assert.strictEqual(guard.check("checkout"), "checkout");
   });
 
-  it("accepts the working-copy mode", function () {
-    assert.strictEqual(guard.check("working-copy"), "working-copy");
+  it("rejects the removed working-copy mode", function () {
+    assert.strictEqual(guard.check("working-copy"), undefined);
   });
 
   it("rejects an unknown mode", function () {

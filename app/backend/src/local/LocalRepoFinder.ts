@@ -35,12 +35,6 @@ export default class LocalRepoFinder implements LocalRepoFinderInterface {
     return undefined;
   }
 
-  public async contains(repo: string, path: string): Promise<boolean> {
-    const clones = await this._catalog.fresh();
-    const matches = this.matching(clones, repo);
-    return matches.some((clone) => clone.path === path);
-  }
-
   private matching(clones: LocalCloneDto[], repo: string): LocalCloneDto[] {
     const matches: LocalCloneDto[] = [];
     for (const clone of clones) {

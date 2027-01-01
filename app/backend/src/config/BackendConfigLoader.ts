@@ -14,6 +14,7 @@ export default class BackendConfigLoader {
     ["api", "diff"],
     ["agent", "checkout"],
   ]);
+  private static readonly REMOVED_MODE = "working-copy";
   private static readonly MIN_SECRET_LENGTH = 16;
   private static readonly DEFAULT_HOST = "127.0.0.1";
   private static readonly HOSTS: readonly string[] = [BackendConfigLoader.DEFAULT_HOST, "0.0.0.0"];
@@ -31,10 +32,6 @@ export default class BackendConfigLoader {
     const instances = new ForgejoInstancesLoader(this._env);
     const forgejo = instances.load();
     const modes = this.modes();
-    const localRoots = this.localRoots();
-    if (modes.includes("working-copy") && localRoots.length === 0) {
-      throw new Error("FORGEJO_ASK_MODES lists working-copy, which needs FORGEJO_ASK_LOCAL_ROOTS to find local working copies");
-    }
 
     return {
       host: this.host(),
@@ -48,7 +45,7 @@ export default class BackendConfigLoader {
       dataDir: this.dataDir(),
       repoCacheDays: this.days("FORGEJO_ASK_REPO_CACHE_DAYS", BackendConfigLoader.DEFAULT_REPO_CACHE_DAYS),
       sessionDays: this.days("FORGEJO_ASK_SESSION_DAYS", BackendConfigLoader.DEFAULT_SESSION_DAYS),
-      localRoots,
+      localRoots: this.localRoots(),
       audit: this.audit(),
     };
   }
@@ -114,8 +111,12 @@ export default class BackendConfigLoader {
     return modes;
   }
 
-  /** Accepts the old names `api` and `agent` as aliases. */
+  /** Accepts the old names `api` and `agent` as aliases. The removed mode gets its own message, so an old `.env` says what to change. */
   private modeNamed(name: string, variable: string): AskMode {
+    if (name === BackendConfigLoader.REMOVED_MODE) {
+      throw new Error(`${variable} names ${name}, a mode that was removed; use checkout to let the agent read the code`);
+    }
+
     const canonical = BackendConfigLoader.MODE_ALIASES.get(name) ?? name;
     for (const mode of AskModeGuard.MODES) {
       if (mode === canonical) {

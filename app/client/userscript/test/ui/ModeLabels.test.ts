@@ -21,10 +21,6 @@ describe("ModeLabels", function () {
     assert.strictEqual(labels.text("checkout"), "checkout");
   });
 
-  it("names the working-copy mode", function () {
-    assert.strictEqual(labels.text("working-copy"), "your working copy");
-  });
-
   it("names the backend's default mode as the default", function () {
     assert.strictEqual(labels.defaultText("checkout", undefined), "checkout (default)");
   });

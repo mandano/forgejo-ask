@@ -79,15 +79,6 @@ describe("QuestionSettler", function () {
     assert.strictEqual(settle({ ...question, mode: "checkout", sessionId: "s1" }, setup).localRepoId, undefined);
   });
 
-  it("sends the local clone with a working-copy follow-up, so the backend can find the folder again", async function () {
-    const setup = new CreateThreadModes().run();
-    const clone = capabilities.clone(CreateCapabilities.CLONE_A);
-    setup.client.reply = capabilities.run({ modes: ["diff", "checkout", "working-copy"], localRepos: [clone] });
-    await setup.capabilities.refresh();
-
-    assert.strictEqual(settle({ ...question, mode: "working-copy", sessionId: "s1" }, setup).localRepoId, CreateCapabilities.CLONE_A);
-  });
-
   it("asks a new session to keep the repository's clone when the settings say so", function () {
     const setup = new CreateThreadModes().run();
     setup.repoSettings.save({ keepRepoCache: true });

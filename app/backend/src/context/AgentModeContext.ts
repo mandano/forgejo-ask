@@ -19,8 +19,8 @@ import type AskContext from "./AskContext";
 import type DataContext from "./DataContext";
 
 /**
- * What the agent modes (`checkout`, `working-copy`) share. They run Claude Code, so only Claude
- * models answer in them: one streamer per `anthropic` model.
+ * What an agent mode (`checkout`) needs. It runs Claude Code, so only Claude models answer in
+ * it: one streamer per `anthropic` model.
  */
 export default class AgentModeContext {
   public constructor(

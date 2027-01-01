@@ -19,14 +19,6 @@ describe("EgressTargets", function () {
     assert.deepStrictEqual(urls, ["https://api.anthropic.com", "http://localhost:3000", "https://codeberg.org"]);
   });
 
-  it("names a Forgejo for the working-copy mode too, which asks it for the PR's head", function () {
-    const config = createConfig.run({ modes: ["working-copy"] });
-
-    const urls = targets.urls(config);
-
-    assert.ok(urls.includes("http://localhost:3000"));
-  });
-
   it("names no Forgejo when only the diff mode is on", function () {
     const config = createConfig.run({ modes: ["diff"] });
 

@@ -93,15 +93,6 @@ describe("ThreadModes", function () {
     assert.strictEqual(setup.modes.localRepoFor("checkout"), CreateCapabilities.CLONE_A);
   });
 
-  it("chooses a local clone for the working-copy mode", async function () {
-    const setup = new CreateThreadModes().run();
-    const clone = capabilities.clone(CreateCapabilities.CLONE_A);
-    setup.client.reply = capabilities.run({ localRepos: [clone] });
-    await setup.capabilities.refresh();
-
-    assert.strictEqual(setup.modes.localRepoFor("working-copy"), CreateCapabilities.CLONE_A);
-  });
-
   it("chooses no local clone for the diff mode", async function () {
     const setup = new CreateThreadModes().run();
     const clone = capabilities.clone(CreateCapabilities.CLONE_A);
