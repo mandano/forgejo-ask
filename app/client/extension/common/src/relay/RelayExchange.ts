@@ -37,7 +37,7 @@ export default class RelayExchange implements TransportListenerInterface {
     }
 
     this._started = true;
-    const request = this._guard.check(message);
+    const request = await this._guard.check(message);
     if (request === undefined) {
       this.post({ type: "error" });
       return;

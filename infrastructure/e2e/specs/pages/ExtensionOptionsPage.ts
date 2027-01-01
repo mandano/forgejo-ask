@@ -43,6 +43,25 @@ export default class ExtensionOptionsPage {
     });
   }
 
+  /**
+   * The first message of the background's relay for a GET of `url`: `status` when it fetched the URL,
+   * `error` when it refused. This page is the extension's own, so the relay accepts its port as it
+   * does a content script's.
+   */
+  public async relayAnswer(url: string): Promise<string> {
+    return this._page.evaluate(function (target) {
+      return new Promise<string>(function (resolve) {
+        const port = chrome.runtime.connect({ name: "forgejo-ask-backend" });
+        port.onMessage.addListener(function (message: unknown) {
+          port.disconnect();
+          const isTyped = typeof message === "object" && message !== null && "type" in message;
+          resolve(isTyped && typeof message.type === "string" ? message.type : "");
+        });
+        port.postMessage({ method: "GET", url: target, headers: {} });
+      });
+    }, url);
+  }
+
   /** How many content scripts the background has registered: 0 or 1. */
   public async registeredScripts(): Promise<number> {
     return this._page.evaluate(async function () {

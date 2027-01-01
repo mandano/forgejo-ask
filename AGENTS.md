@@ -2,7 +2,7 @@
 
 Guidelines for agents working on this repository. See `Readme.md` for what it does and how it is run.
 
-The published repository is a copy of the maintainers' one, without its CI workflows (only `.github/workflows/` is in it), its git hooks and its plan files. Where this file says that CI does something (the version bumps and release commits, the nightly browser tests and the workflow "Run browser tests", publishing the npm package), that happens in the maintainers' repository. In a clone of the published one, don't look for those files: run the same npm scripts yourself.
+The published repository is a copy of the maintainers' one, without its CI workflows (only `.github/` is in it), its git hooks and its plan files. Where this file says that CI does something (the version bumps and release commits, the nightly browser tests and the workflow "Run browser tests", publishing the npm package), that happens in the maintainers' repository. In a clone of the published one, don't look for those files: run the same npm scripts yourself.
 
 ## Project layout
 
@@ -26,6 +26,7 @@ The published repository is a copy of the maintainers' one, without its CI workf
 - `Readme.md` is for users, `CONTRIBUTING.md` for contributors (setup, browser tests, release checklist), and `SECURITY.md` holds the threat model. A change to what the agent can read, what the containers can reach, who can use the backend or where data is kept updates `SECURITY.md` too.
 - `LICENSE`, `LICENSE-EXCEPTION.md` and `THIRD-PARTY-NOTICES.md` travel with what is distributed: the extensions' build copies all three into `dist/`, the npm package carries the first two. Anything copied from another project (an icon, a snippet) gets its licence notice in `THIRD-PARTY-NOTICES.md` and a comment where it is used; if the backend ships it, add the file to the npm package too.
 - `.github/workflows/`: run on GitHub only, when a release tag is pushed there. `release-backend.yaml` attaches the backend's npm package to a GitHub release, where `install.sh` and `forgejo-ask update` download it. Only the backend gets GitHub releases, since the installer uses the latest one. The extensions are packaged locally and uploaded to the browser stores by hand; the userscript isn't released, users build it. Check a change with `podman run --rm --volume "$PWD:/repo:ro" --workdir /repo docker.io/rhysd/actionlint:latest`.
+- `.github/ISSUE_TEMPLATE/`: the forms for a new issue on the published repository (a bug report, an idea) and the link for vulnerability reports. The bug report asks for what `CONTRIBUTING.md`, "Reporting a bug", lists, and names the modes as the panel does, so change them together.
 - Each part has `src/` and `test/` folders. Tests mirror the `src/` paths.
 
 ## Workspaces and dependencies

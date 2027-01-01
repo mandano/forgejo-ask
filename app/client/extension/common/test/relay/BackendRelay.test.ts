@@ -6,6 +6,7 @@ import type TransportRequestDto from "userscript/backend/TransportRequestDto";
 import StreamingTransport from "userscript/test/backend/StreamingTransport";
 import TransportListener from "userscript/test/backend/TransportListener";
 import BackendRelay from "../../src/relay/BackendRelay";
+import BackendUrlPolicy from "../../src/relay/BackendUrlPolicy";
 import LoopbackUrlPolicy from "../../src/relay/LoopbackUrlPolicy";
 import PortTransport from "../../src/relay/PortTransport";
 import RelayMessageGuard from "../../src/relay/RelayMessageGuard";
@@ -13,6 +14,7 @@ import RelayPort from "../../src/relay/RelayPort";
 import RelayRequestGuard from "../../src/relay/RelayRequestGuard";
 import type Port from "../browser/Port";
 import Runtime from "../browser/Runtime";
+import BackendAddress from "./BackendAddress";
 import OpenTransport from "./OpenTransport";
 
 describe("BackendRelay", function () {
@@ -24,7 +26,8 @@ describe("BackendRelay", function () {
   });
 
   function start(transport: StreamingTransportInterface): void {
-    const guard = new RelayRequestGuard(new LoopbackUrlPolicy());
+    const urls = new BackendUrlPolicy(new LoopbackUrlPolicy(), new BackendAddress(BackendAddress.URL));
+    const guard = new RelayRequestGuard(urls);
     new BackendRelay(runtime, guard, transport).start();
   }
 
@@ -109,6 +112,15 @@ describe("BackendRelay", function () {
     start(transport);
 
     await post({ ...request, url: "http://192.168.1.1/" });
+
+    assert.deepStrictEqual(transport.requests, []);
+  });
+
+  it("doesn't send a request to another service on this machine", async function () {
+    const transport = new StreamingTransport(200);
+    start(transport);
+
+    await post({ ...request, url: "http://127.0.0.1:3000/v1/questions" });
 
     assert.deepStrictEqual(transport.requests, []);
   });

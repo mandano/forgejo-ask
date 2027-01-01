@@ -1,16 +1,16 @@
 import type TransportRequestDto from "userscript/backend/TransportRequestDto";
-import type LoopbackUrlPolicy from "./LoopbackUrlPolicy";
+import type BackendUrlPolicy from "./BackendUrlPolicy";
 
 /**
  * Narrows a message from a page to a request the background may send. Without the check on URL and
- * method, the relay would be an open proxy into the local network.
+ * method, the relay would be an open proxy to every service on this machine.
  */
 export default class RelayRequestGuard {
   private static readonly METHODS: readonly TransportRequestDto["method"][] = ["GET", "POST", "DELETE"];
 
-  public constructor(private readonly _urls: LoopbackUrlPolicy) {}
+  public constructor(private readonly _urls: BackendUrlPolicy) {}
 
-  public check(value: unknown): TransportRequestDto | undefined {
+  public async check(value: unknown): Promise<TransportRequestDto | undefined> {
     if (typeof value !== "object" || value === null || !("method" in value) || !("url" in value) || !("headers" in value)) {
       return undefined;
     }
@@ -23,11 +23,12 @@ export default class RelayRequestGuard {
     }
 
     const url = value.url;
-    if (typeof url !== "string" || !this._urls.isAllowed(url)) {
+    if (typeof url !== "string") {
       return undefined;
     }
 
-    return { method, url, headers, body };
+    const isAllowed = await this._urls.isAllowed(url);
+    return isAllowed ? { method, url, headers, body } : undefined;
   }
 
   private headers(value: unknown): Record<string, string> | undefined {
