@@ -47,14 +47,6 @@ describe("FileAskRequests", function () {
     assert.deepStrictEqual([sentText(result), http.urls.length], [undefined, 0]);
   });
 
-  it("neither loads nor sends the file in the working-copy mode", async function () {
-    const http = new TextFileGet({ [CreateFileLocation.RAW_URL]: "a\n" });
-
-    const result = await requests(http).create({ ...question, mode: "working-copy" });
-
-    assert.deepStrictEqual([sentText(result), http.urls.length], [undefined, 0]);
-  });
-
   it("asks for the checkout mode when the file can't be sent", async function () {
     const result = await requests(new TextFileGet({ [CreateFileLocation.RAW_URL]: false })).create(question);
 

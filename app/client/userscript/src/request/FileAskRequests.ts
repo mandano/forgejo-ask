@@ -6,7 +6,7 @@ import type FileContentLoader from "./FileContentLoader";
 
 /**
  * A question on a file view. The `diff` mode sends the file's text, so it can't answer about a file
- * that isn't text or is too large; the agent modes read the file from the repository and send none.
+ * that isn't text or is too large; `checkout` reads the file from the repository and sends none.
  * A question without a mode goes to the backend's default, which may be `diff`, so it sends the text too.
  */
 export default class FileAskRequests implements AskRequestSourceInterface {
@@ -20,7 +20,7 @@ export default class FileAskRequests implements AskRequestSourceInterface {
   ) {}
 
   public async create(question: QuestionDto): Promise<AskRequestResultDto> {
-    if (question.mode === "checkout" || question.mode === "working-copy") {
+    if (question.mode === "checkout") {
       const request = this._builder.build(question, undefined);
       return { request };
     }

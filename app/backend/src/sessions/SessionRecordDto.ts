@@ -1,7 +1,7 @@
 import type CheckoutSessionRecordDto from "./CheckoutSessionRecordDto";
-import type WorkingCopySessionRecordDto from "./WorkingCopySessionRecordDto";
+import type RetiredSessionRecordDto from "./RetiredSessionRecordDto";
 
 /** What the backend keeps about one agent session until it is resolved; `diff` mode keeps nothing. */
-type SessionRecordDto = CheckoutSessionRecordDto | WorkingCopySessionRecordDto;
+type SessionRecordDto = CheckoutSessionRecordDto | RetiredSessionRecordDto;
 
 export default SessionRecordDto;

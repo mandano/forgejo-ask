@@ -190,28 +190,28 @@ describe("ThreadSession", function () {
     const thread = createThread.run({ turns: [], mode: undefined });
     const current = new ThreadSession(thread, clock, new ThreadModeRule());
     current.start("Why?");
-    current.attachSession("s1", "working-copy");
-
-    const completed = current.complete();
-
-    assert.strictEqual(completed.mode, "working-copy");
-  });
-
-  it("keeps a thread's own mode over the one the backend announced", function () {
-    const thread = createThread.run({ turns: [], mode: "checkout" });
-    const current = new ThreadSession(thread, clock, new ThreadModeRule());
-    current.start("Why?");
-    current.attachSession("s1", "working-copy");
+    current.attachSession("s1", "checkout");
 
     const completed = current.complete();
 
     assert.strictEqual(completed.mode, "checkout");
   });
 
+  it("keeps a thread's own mode over the one the backend announced", function () {
+    const thread = createThread.run({ turns: [], mode: "diff" });
+    const current = new ThreadSession(thread, clock, new ThreadModeRule());
+    current.start("Why?");
+    current.attachSession("s1", "checkout");
+
+    const completed = current.complete();
+
+    assert.strictEqual(completed.mode, "diff");
+  });
+
   it("forgets an announced mode when the answer fails", function () {
     const current = new ThreadSession(createThread.run({ turns: [], mode: undefined }), clock, new ThreadModeRule());
     current.start("Why?");
-    current.attachSession("s1", "working-copy");
+    current.attachSession("s1", "checkout");
     current.fail();
     current.start("Why?");
 

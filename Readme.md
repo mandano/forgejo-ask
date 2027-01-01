@@ -201,9 +201,10 @@ Each thread has a mode, which says what the agent may see. `FORGEJO_ASK_MODES` l
 
 - `checkout` (default): the backend fetches `refs/pull/N/head` into a bare clone below `FORGEJO_ASK_DATA_DIR` and checks it out as a `git worktree`. The Claude Agent SDK then answers in that worktree. It has only Read, Grep and Glob, a hook denies every path outside the worktree (links included), and nothing is loaded from the checkout (settings, hooks, `CLAUDE.md`, MCP servers). Follow-ups resume the same agent session. Each session runs Claude Code with its own config folder below the data folder (`CLAUDE_CONFIG_DIR`), so its transcript and everything else Claude Code writes stay out of `~/.claude` and are deleted on resolve. Claude Code authenticates with the model's API key only. It gets none of the variables that would lead it to your Claude login (`CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `ANTHROPIC_PROFILE`, `ANTHROPIC_CONFIG_DIR`), and it never reads `~/.claude`. The backend also turns off what Claude Code sends besides the answer (`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`): usage metrics, and extra model requests that repeat the question to name the session.
 - `diff`: the Messages API sees only the diff, the PR title and the description.
-- `working-copy` (opt-in): the agent answers in your own local clone as it is on disk, with the same tools and the same isolation as `checkout`. It is off unless `FORGEJO_ASK_MODES` lists it, and it needs `FORGEJO_ASK_LOCAL_ROOTS` (see below). Only files that `git ls-files` lists can be read. Untracked and ignored files (`.env`, keys, build output) and `.git/` are denied, and Glob and Grep results are filtered the same way. If a result can't be filtered, the agent gets an empty one. Links count only if their target is tracked too. Each question tells the agent which branch and commit the folder is on, whether that is the PR head (looked up with `git ls-remote`, nothing is fetched), and which tracked files have uncommitted changes. **Those uncommitted changes are sent to the Claude API too.** The backend only reads your folder: git runs with `GIT_OPTIONAL_LOCKS=0` and without fs monitor, so even `git status` doesn't write the index. The session record holds the folder's path until you resolve the thread. Resolving deletes the record and the session's Claude Code folder, and never touches your folder.
 
-A follow-up whose mode differs from its session's gets `400`: a thread keeps its mode. The `session` event names the mode the backend runs the session in.
+The `session` event names the mode the backend runs the session in.
+
+The `working-copy` mode, in which the agent read your own local clone, was removed: the agent now never reads a folder that holds files git doesn't track. A backend whose `FORGEJO_ASK_MODES` or `FORGEJO_ASK_MODE` still names it doesn't start and says so. A thread that was started in it gets `400` for a follow-up; resolve it, which deletes its session record and transcript as before.
 
 ### Local clones
 
@@ -211,7 +212,7 @@ If you already have the repository on disk, set `FORGEJO_ASK_LOCAL_ROOTS` to the
 
 `GET /v1/repos/{owner}/{name}/capabilities` returns the allowed modes, the default mode and the matching clones, each as `{ id, label }`. The id is an HMAC of the clone's path keyed with the shared secret. The label is the path relative to its root. Neither the browser nor the log ever gets an absolute path.
 
-A `checkout` request with `localRepoId` borrows that clone's git objects for a new session's fetch. Git only reads from your clone. The fetch then downloads only the objects the clone lacks, and `git repack -a -d` copies the borrowed objects into the cache, so the cache doesn't depend on your clone afterwards. If the id no longer resolves or borrowing fails, the PR head is fetched from Forgejo as usual. The agent still reads only the worktree of the PR head, never your working copy. A `working-copy` request uses `localRepoId` to pick the folder the agent reads. A follow-up keeps its session's folder only while a fresh scan still finds that folder below the roots as a clone of the repository.
+A `checkout` request with `localRepoId` borrows that clone's git objects for a new session's fetch. Git only reads from your clone. The fetch then downloads only the objects the clone lacks, and `git repack -a -d` copies the borrowed objects into the cache, so the cache doesn't depend on your clone afterwards. If the id no longer resolves or borrowing fails, the PR head is fetched from Forgejo as usual. The agent still reads only the worktree of the PR head, never your working copy.
 
 ### Keeping a repository's clone
 
@@ -249,7 +250,7 @@ FORGEJO_ASK_DEFAULT_MODEL=opus
 
 When an `openai-compatible` provider refuses a call, the browser gets the backend's own message (for example "asks for payment" for `402`), and the backend log adds the provider's short reason. The reason is left out for `400` and `422`, which may quote the request, and for `401`, which may quote part of the key.
 
-**Which model answers where.** `diff` answers with any model. `checkout` and `working-copy` run Claude Code, so only `anthropic` entries serve them. Claude Code gets the entry's key and base URL as `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL`, and none of the other key variables in the list, so it never sees another provider's key. Each mode in `FORGEJO_ASK_MODES` needs a model that can answer in it, and the default model must answer in the default mode, or the backend won't start.
+**Which model answers where.** `diff` answers with any model. `checkout` runs Claude Code, so only `anthropic` entries serve it. Claude Code gets the entry's key and base URL as `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL`, and none of the other key variables in the list, so it never sees another provider's key. Each mode in `FORGEJO_ASK_MODES` needs a model that can answer in it, and the default model must answer in the default mode, or the backend won't start.
 
 **In the browser.** The settings popup has a global and a per-repository model, and the panel offers a picker before a thread's first question with only the models that fit its mode. Each model says where its data goes. A thread keeps its model for every follow-up: a follow-up in an agent session with another model gets `400`, because a Claude Code session can't be resumed by another model. A thread whose model was later removed from the list can't continue; resolve it. "Forget settings" removes the saved models, and resolving a thread deletes its model with it.
 
@@ -276,7 +277,7 @@ For development, or if you want the keys in your desktop keyring. If you use the
 
 ## Run the backend in a container
 
-Before the agent reads real PRs in `checkout` or `working-copy` mode, run the backend in a rootless podman container. The container then sees only its data volume and your local roots, mounted read-only. Your home folder, `~/.ssh`, `~/.claude` and other repositories stay outside it. It also reaches only the hosts it needs: your models' endpoints and, in the agent modes, your Forgejo.
+Before the agent reads real PRs in `checkout` mode, run the backend in a rootless podman container. The container then sees only its data volume and your local roots, mounted read-only. Your home folder, `~/.ssh`, `~/.claude` and other repositories stay outside it. It also reaches only the hosts it needs: your models' endpoints and, in `checkout` mode, your Forgejo.
 
 1. Set `ANTHROPIC_API_KEY` in `.env` or in the keyring (see "Run the backend from a checkout"). The launcher reads the keyring on the host, and the container doesn't look for one (`FORGEJO_ASK_KEYRING=off` in the image).
 2. `npm run build:container` builds `localhost/forgejo-ask-backend` from `infrastructure/containerfiles/backend/`. The image holds no secret: the `.containerignore` there keeps `.env` out of the build. It is tagged `latest` and with the backend's version (`0.1.2`, or `0.1.2.3` three commits after that release; `-dirty` with uncommitted backend changes), which the backend also logs at startup and the label `org.opencontainers.image.version` holds. `npm run start:container` runs `latest`.
@@ -337,7 +338,7 @@ The built file isn't minified and contains no third-party package, so you can re
 - `@match`: the pages it runs on. By default none: `forgejo.invalid` can't exist. The matches you add in the userscript manager aren't in the file.
 - `@grant`: the manager functions it may call: `GM_xmlhttpRequest` for requests, `GM_getValue`, `GM_setValue` and `GM_deleteValue` for its settings, `GM_registerMenuCommand` for the menu entry.
 - No `@updateURL` or `@downloadURL`: it names no address where the manager could fetch another version.
-- `@connect 127.0.0.1` and `localhost`: the only hosts `GM_xmlhttpRequest` may reach. Managers enforce this more or less strictly, and it doesn't limit the page's own `fetch`, which the userscript uses too. So look at its requests as well (below).
+- `@connect 127.0.0.1` and `localhost`: the only hosts `GM_xmlhttpRequest` may reach. Managers enforce this more or less strictly. Every request to the backend goes through it, so the shared secret never passes through the page's own `fetch`, which the page's scripts could replace. The userscript uses that `fetch` only for the Forgejo site itself. So look at its requests as well (below).
 
 To check that a build matches the source, rebuild it from its release tag in a fresh clone and compare the checksums:
 
@@ -352,14 +353,14 @@ The same tag gives the same bytes, wherever the clone lies. The clone needs the 
 
 ### What the userscript sends and stores
 
-**Requests.** Open the browser's developer tools on a Forgejo page and look at the Network panel. You should see two kinds:
+**Requests.** There are two kinds, and they show up in different places:
 
-- to your backend's `/v1/…`: the capabilities, your questions, and the deletes when you resolve a thread or clear cached code. A question's request body holds everything that was sent.
-- `GET` requests to the Forgejo page's own site: the PR's `.diff` and its conversation page (for the title and description), a commit's `.diff`, or the raw file of a file view.
+- `GET` requests to the Forgejo page's own site: the PR's `.diff` and its conversation page (for the title and description), a commit's `.diff`, or the raw file of a file view. They are in the Network panel of the browser's developer tools on the Forgejo page.
+- to your backend's `/v1/…`: the capabilities, your questions, and the deletes when you resolve a thread or clear cached code. A question's request body holds everything that was sent. The page's Network panel doesn't show them, because they don't come from the page.
 
-The browser extension sends every request to the backend from its background, so the page's Network panel doesn't show them. Inspect the background instead: **Inspect** on `about:debugging` → **This Firefox**, or the **service worker** link on `chrome://extensions`.
+The browser extension sends every request to the backend from its background. Inspect that: **Inspect** on `about:debugging` → **This Firefox**, or the **service worker** link on `chrome://extensions`.
 
-With the userscript on an https Forgejo with an http backend, the requests to the backend go through `GM_xmlhttpRequest`, and the page's Network panel doesn't show them. Inspect the userscript manager's own background page instead: from `about:debugging` in Firefox, or from the manager's entry on `chrome://extensions` in Chrome.
+The userscript sends them through `GM_xmlhttpRequest`, on http and https pages alike. Inspect the userscript manager's own background page: from `about:debugging` in Firefox, or from the manager's entry on `chrome://extensions` in Chrome.
 
 **Show request.** For a single question you don't need the developer tools. "Show request" under a question in the panel shows the request as it went to the backend: the URL, the headers with the secret's value hidden, and the JSON body, only indented. It is there while the panel is open, for the questions you asked since you opened it. It is kept in memory only, and closing the panel drops it. It is the userscript's own account of what it sent; the developer tools check it independently.
 
@@ -417,7 +418,7 @@ To see which hosts Claude Code and git contact when you use `npm run start:backe
 
 ### What else the backend contacts
 
-Only your Forgejo: `git fetch` for `checkout`, and `git ls-remote` for `working-copy`. The backend itself sends no telemetry. With `npm run start:backend`, that list comes from the code and nothing enforces it.
+Only your Forgejo: `git fetch` for `checkout`. The backend itself sends no telemetry. With `npm run start:backend`, that list comes from the code and nothing enforces it.
 
 With `npm run start:container` it is enforced: the backend's container has no network, and the gateway lets it reach only the hosts it logs at startup. That holds whatever the backend or Claude Code tries. To see it, start the container and try another host from inside:
 

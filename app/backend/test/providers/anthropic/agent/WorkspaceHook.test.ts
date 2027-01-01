@@ -32,24 +32,8 @@ describe("WorkspaceHook", function () {
     assert.deepStrictEqual(await hook.handle(toolUse), {});
   });
 
-  it("replaces a result the policy filters", async function () {
-    const hook = createHook.run(new ToolPolicy(undefined, { filenames: [] }));
-
-    const output = await hook.handle(toolResult);
-
-    assert.deepStrictEqual(output, { hookSpecificOutput: { hookEventName: "PostToolUse", updatedToolOutput: { filenames: [] } } });
-  });
-
-  it("hands the tool's result to the policy", async function () {
-    const policy = new ToolPolicy();
-
-    await createHook.run(policy).handle(toolResult);
-
-    assert.deepStrictEqual(policy.outputs, [{ filenames: [".env"] }]);
-  });
-
-  it("passes a result the policy keeps unchanged", async function () {
-    const hook = createHook.run(new ToolPolicy());
+  it("passes a tool's result on unchanged", async function () {
+    const hook = createHook.run(new ToolPolicy("no"));
 
     assert.deepStrictEqual(await hook.handle(toolResult), {});
   });

@@ -21,7 +21,6 @@ export default class ModeLabels {
     this._texts = {
       diff: diffText,
       checkout: "checkout",
-      "working-copy": "your working copy",
     };
   }
 

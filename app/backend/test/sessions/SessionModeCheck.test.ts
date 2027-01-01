@@ -28,12 +28,14 @@ describe("SessionModeCheck", function () {
     assert.strictEqual(await check.mismatch(createRequest.run({ sessionId, mode: "checkout" })), undefined);
   });
 
-  it("refuses a follow-up in another agent mode", async function () {
-    const check = await createCheck();
+  it("refuses a follow-up to a session of the removed working-copy mode", async function () {
+    const registry = new CreateSessionRegistry().run(await temp.run());
+    await registry.save({ sessionId, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 } });
+    const check = new SessionModeCheck(registry, "checkout");
 
-    const mismatch = await check.mismatch(createRequest.run({ sessionId, mode: "working-copy" }));
+    const mismatch = await check.mismatch(createRequest.run({ sessionId, mode: "checkout" }));
 
-    assert.strictEqual(mismatch, "mode working-copy doesn't match the session's mode checkout; a thread keeps its mode");
+    assert.strictEqual(mismatch, SessionModeCheck.RETIRED);
   });
 
   it("compares a request without mode as the backend default", async function () {
@@ -51,13 +53,13 @@ describe("SessionModeCheck", function () {
   it("accepts a first question", async function () {
     const check = await createCheck();
 
-    assert.strictEqual(await check.mismatch(createRequest.run({ mode: "working-copy" })), undefined);
+    assert.strictEqual(await check.mismatch(createRequest.run({ mode: "checkout" })), undefined);
   });
 
   it("accepts a session id without a record", async function () {
     const check = await createCheck();
     const unknown = "33333333-3333-4333-8333-333333333333";
 
-    assert.strictEqual(await check.mismatch(createRequest.run({ sessionId: unknown, mode: "working-copy" })), undefined);
+    assert.strictEqual(await check.mismatch(createRequest.run({ sessionId: unknown, mode: "checkout" })), undefined);
   });
 });

@@ -11,8 +11,8 @@ import WorkspaceHook from "./WorkspaceHook";
 /**
  * Agent SDK options for one run. The folder the agent reads is untrusted: no settings, hooks,
  * CLAUDE.md, MCP servers, skills or slash commands are loaded from it or from the user's config.
- * Only Read, Grep and Glob exist, and hooks apply the mode's tool policy before each call and to
- * each result. Each call is added to the run's log. A failing hook blocks the call instead of letting it through.
+ * Only Read, Grep and Glob exist, and a hook applies the mode's tool policy before each call.
+ * Each call is added to the run's log. A failing hook blocks the call instead of letting it through.
  */
 export default class AgentOptionsFactory {
   private static readonly MAX_TURNS = 40;
@@ -54,7 +54,6 @@ export default class AgentOptionsFactory {
       maxTurns: AgentOptionsFactory.MAX_TURNS,
       hooks: {
         PreToolUse: [{ hooks: [(input) => hook.handle(input)], onFailure: "block" }],
-        PostToolUse: [{ hooks: [(input) => hook.handle(input)], onFailure: "block" }],
       },
     };
   }

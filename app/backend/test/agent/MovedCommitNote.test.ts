@@ -33,10 +33,10 @@ describe("MovedCommitNote", function () {
     assert.strictEqual(note.text(request, createSession.run({ sha: started })), undefined);
   });
 
-  it("adds nothing for a session without a commit, such as the working copy", function () {
+  it("adds nothing for a session without a commit", function () {
     const request = createRequest.run({ target: createRequest.fileTarget(moved) });
 
-    assert.strictEqual(note.text(request, createSession.run({ mode: "working-copy" })), undefined);
+    assert.strictEqual(note.text(request, createSession.run()), undefined);
   });
 
   it("adds nothing for a PR question, which carries no head commit", function () {

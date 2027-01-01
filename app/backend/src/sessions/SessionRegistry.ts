@@ -53,7 +53,7 @@ export default class SessionRegistry {
     return records.some((record) => record.worktree === worktree);
   }
 
-  /** Whether any open checkout session still reads this repository's bare clone. Working-copy sessions don't use it. */
+  /** Whether any open checkout session still reads this repository's bare clone. */
   public async isRepoInUse(repo: string): Promise<boolean> {
     const records = await this.checkouts();
     return records.some((record) => record.repo === repo);

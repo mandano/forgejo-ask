@@ -96,7 +96,7 @@ For maintainers. It covers only what the browser tests can't: real userscript ma
 1. Ask, and click Resolve while the answer arrives. The backend's log shows the request as aborted, and the next question works.
 2. Ask, and close the panel while the answer arrives. After a reload the whole answer is there.
 3. Stop the backend and ask. The panel shows an error. Start it again; the next question works.
-4. Open the http address, trust it and repeat A5 there, where the requests go through `fetch`.
+4. Open the http address, trust it and repeat A5 there. The page's Network panel shows no request to the backend: on an http page too, they go through `GM_xmlhttpRequest`.
 
 **C. Storage and updates.** The userscript's builds name no update address; add `@updateURL` and `@downloadURL` by hand for this part.
 1. Serve the build without sites from a local address, with both update addresses pointing at it, and install it. Add the site as a user match and trust it. Ask a question and leave the thread open.

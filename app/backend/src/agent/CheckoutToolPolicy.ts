@@ -12,8 +12,4 @@ export default class CheckoutToolPolicy implements ToolPolicyInterface {
     const reason = await this._guard.check(toolName, input, this._root);
     return reason;
   }
-
-  public async after(): Promise<unknown> {
-    return undefined;
-  }
 }

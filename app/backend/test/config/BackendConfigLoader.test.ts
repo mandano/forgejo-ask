@@ -369,7 +369,7 @@ describe("BackendConfigLoader", function () {
     }, /FORGEJO_ASK_LOCAL_ROOTS must list absolute folders, got "projects"/);
   });
 
-  it("allows the working-copy mode when it is listed and local roots are set", function () {
+  it("says that the working-copy mode was removed when FORGEJO_ASK_MODES still lists it", function () {
     const loader = new BackendConfigLoader({
       FORGEJO_ASK_SECRET: SECRET,
       FORGEJO_ASK_ALLOWED_ORIGIN: ORIGIN,
@@ -377,21 +377,21 @@ describe("BackendConfigLoader", function () {
       FORGEJO_ASK_LOCAL_ROOTS: "/h/src",
     }, HOME_DIR, MODELS);
 
-    const config = loader.load();
-
-    assert.deepStrictEqual(config.modes, ["diff", "checkout", "working-copy"]);
+    assert.throws(function () {
+      loader.load();
+    }, /FORGEJO_ASK_MODES names working-copy, a mode that was removed; use checkout/);
   });
 
-  it("rejects the working-copy mode without local roots, since it would find no folder", function () {
+  it("says that the working-copy mode was removed when FORGEJO_ASK_MODE still names it", function () {
     const loader = new BackendConfigLoader({
       FORGEJO_ASK_SECRET: SECRET,
       FORGEJO_ASK_ALLOWED_ORIGIN: ORIGIN,
-      FORGEJO_ASK_MODES: "checkout,working-copy",
+      FORGEJO_ASK_MODE: "working-copy",
     }, HOME_DIR, MODELS);
 
     assert.throws(function () {
       loader.load();
-    }, /FORGEJO_ASK_MODES lists working-copy, which needs FORGEJO_ASK_LOCAL_ROOTS/);
+    }, /FORGEJO_ASK_MODE names working-copy, a mode that was removed/);
   });
 
   it("leaves the audit log off by default", function () {

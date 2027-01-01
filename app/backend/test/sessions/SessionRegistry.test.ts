@@ -118,18 +118,11 @@ describe("SessionRegistry", function () {
     assert.strictEqual(await registry.isRepoInUse("http://localhost:3000/spike/demo"), true);
   });
 
-  it("doesn't count a working-copy session as using the repository's bare clone", async function () {
+  it("doesn't count a session of the removed working-copy mode as using the repository's bare clone", async function () {
     const registry = await createRegistry();
-    await registry.save({ sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 }, folder: "/w/1" });
+    await registry.save({ sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 } });
 
     assert.strictEqual(await registry.isRepoInUse("http://localhost:3000/spike/demo"), false);
-  });
-
-  it("doesn't count a working-copy folder as a worktree in use", async function () {
-    const registry = await createRegistry();
-    await registry.save({ sessionId: CreateSessionRecord.SESSION_ID, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 }, folder: "/w/1" });
-
-    assert.strictEqual(await registry.isWorktreeInUse("/w/1"), false);
   });
 
   it("doesn't count other repositories", async function () {

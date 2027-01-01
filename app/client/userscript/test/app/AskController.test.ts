@@ -457,7 +457,7 @@ describe("AskController", function () {
     });
 
     it("stores the mode the backend announced with the session", async function () {
-      const announced = [{ type: "session" as const, sessionId: "s1", mode: "working-copy" as const }, ...answer];
+      const announced = [{ type: "session" as const, sessionId: "s1", mode: "checkout" as const }, ...answer];
       const { controller, storage } = createController.run(new AskClient(announced));
       controller.onAsk(target, anchor);
 
@@ -468,7 +468,7 @@ describe("AskController", function () {
       if (stored === null) {
         assert.fail("the thread should be stored");
       }
-      assert.strictEqual(JSON.parse(stored).mode, "working-copy");
+      assert.strictEqual(JSON.parse(stored).mode, "checkout");
     });
 
     it("sends the session id with a follow-up", async function () {

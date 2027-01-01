@@ -44,7 +44,7 @@ describe("ModelChoicePolicy", function () {
   });
 
   it("gives a missing model the first model that can answer when the default can't", function () {
-    assert.strictEqual(createPolicy("local").resolve(undefined, "working-copy"), "opus");
+    assert.strictEqual(createPolicy("local").resolve(undefined, "checkout"), "opus");
   });
 
   it("rejects a missing model when no listed model can answer in the mode", function () {

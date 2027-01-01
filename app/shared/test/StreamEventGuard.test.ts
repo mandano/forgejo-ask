@@ -24,7 +24,7 @@ describe("StreamEventGuard", function () {
   });
 
   it("keeps the mode of a session event", function () {
-    const event = { type: "session", sessionId: "s1", mode: "working-copy" };
+    const event = { type: "session", sessionId: "s1", mode: "checkout" };
 
     assert.deepStrictEqual(guard.check(event), event);
   });

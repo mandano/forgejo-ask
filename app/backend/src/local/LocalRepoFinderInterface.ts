@@ -6,6 +6,4 @@ export default interface LocalRepoFinderInterface {
   find(repo: string): Promise<LocalRepoDto[]>;
   /** The real path of the clone with this id, from a fresh scan; `undefined` when it is gone. */
   pathOf(repo: string, id: string): Promise<string | undefined>;
-  /** Whether `path` is still a clone of the repository below the configured roots, from a fresh scan. */
-  contains(repo: string, path: string): Promise<boolean>;
 }

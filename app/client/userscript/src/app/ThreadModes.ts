@@ -40,9 +40,9 @@ export default class ThreadModes {
     return this._resolver.chosen(threadMode, repo.mode, global.defaultMode, this._capabilities.current);
   }
 
-  /** The local clone a `checkout` session borrows from, or the folder a `working-copy` session reads; undefined for `diff`. */
+  /** The local clone a `checkout` session borrows from; undefined for `diff`. */
   public localRepoFor(mode: AskMode | undefined): string | undefined {
-    if (mode !== "checkout" && mode !== "working-copy") {
+    if (mode !== "checkout") {
       return undefined;
     }
 

@@ -13,8 +13,9 @@ import Fetch from "./Fetch";
 /**
  * A runtime that reaches nothing outside the test: an empty linkedom page outside any repository, a
  * `fetch` that refuses, a `setTimeout` that never fires, stub `MutationObserver`,
- * `ResizeObserver` and `DOMParser` classes and the userscript manager in memory, which trusts the page's site. `overrides` replaces any
- * field; a given `fetch` is also the platform's way to the backend.
+ * `ResizeObserver` and `DOMParser` classes and the userscript manager in memory, which trusts the page's site
+ * and sends no request. `overrides` replaces any field; a test that looks at the requests to the
+ * backend gives its own `platform`.
  */
 export default class CreateAppRuntime {
   public static readonly ORIGIN = "http://localhost:3000";
@@ -38,7 +39,7 @@ export default class CreateAppRuntime {
       MutationObserver: Observer,
       ResizeObserver,
       DOMParser,
-      platform: new GmPlatform(gm.api(), "http:", fetch, new Timer()),
+      platform: new GmPlatform(gm.api(), new Timer()),
       ...overrides,
     };
   }

@@ -28,7 +28,7 @@ const runtime: AppRuntime = {
   MutationObserver,
   ResizeObserver,
   DOMParser,
-  platform: new GmPlatform(gm, window.location.protocol, fetch, timer),
+  platform: new GmPlatform(gm, timer),
 };
 const loader = new AppContextLoader(runtime);
 const context = loader.load();

@@ -70,11 +70,11 @@ describe("SessionExpiry", function () {
     assert.deepStrictEqual(cleaner.cleaned, []);
   });
 
-  it("deletes a working-copy session too", async function () {
+  it("deletes a session of the removed working-copy mode too", async function () {
     const clock = new Clock(CreateSessionRegistry.START);
     const registry = new CreateSessionRegistry().run(await temp.run(), clock);
     const cleaner = new SessionCleaner();
-    await registry.save({ sessionId, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 }, folder: "/home/u/demo" });
+    await registry.save({ sessionId, mode: "working-copy", repo: "http://localhost:3000/spike/demo", target: { kind: "pr", pr: 1 } });
     clock.advance(DAYS * DAY_MS);
 
     await new SessionExpiry(registry, cleaner, clock, DAYS).sweep();

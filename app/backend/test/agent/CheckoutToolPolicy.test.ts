@@ -24,10 +24,4 @@ describe("CheckoutToolPolicy", function () {
 
     assert.strictEqual(await factory.create(root).before("Glob", { pattern: "*.ts", path: root }), undefined);
   });
-
-  it("passes every result on unchanged", async function () {
-    const policy = factory.create(await temp.run());
-
-    assert.strictEqual(await policy.after("Glob", {}, { filenames: ["a.ts"] }), undefined);
-  });
 });

@@ -10,7 +10,6 @@ import CreateContextFormatter from "../ask/CreateContextFormatter";
 import CreateAskRequest from "../ask/CreateAskRequest";
 import EventSink from "../ask/EventSink";
 import CreateTempDir from "../files/CreateTempDir";
-import LocalRepoFinder from "../local/LocalRepoFinder";
 import Logger from "../logging/Logger";
 import CreateSessionWorld from "../sessions/CreateSessionWorld";
 import SessionCleaner from "../sessions/SessionCleaner";
@@ -21,7 +20,7 @@ describe("AgentAskStreamer", function () {
   const createRequest = new CreateAskRequest();
   const [firstId] = CreateSessionWorld.IDS;
   const failure = "Could not set up the session.";
-  const localRepoId = "0123456789abcdef0123456789abcdef";
+  const missingSha = "f".repeat(40);
 
   afterEach(async function () {
     await temp.remove();
@@ -29,14 +28,12 @@ describe("AgentAskStreamer", function () {
 
   type Run = { sink: EventSink; cleaner: SessionCleaner; logger: Logger };
 
-  async function run(answerer: AgentAnswerer, overrides: Partial<AskRequestDto> = {}, signal = new AbortController().signal, workingCopy = false): Promise<Run> {
-    const clones = [{ id: localRepoId, label: "demo", path: await temp.run() }];
-    const world = await new CreateSessionWorld().run(await temp.run(), await temp.run(), undefined, new LocalRepoFinder(clones));
+  async function run(answerer: AgentAnswerer, overrides: Partial<AskRequestDto> = {}, signal = new AbortController().signal): Promise<Run> {
+    const world = await new CreateSessionWorld().run(await temp.run(), await temp.run());
     const cleaner = new SessionCleaner();
     const logger = new Logger();
     const prompts = new AgentPromptBuilder(new CreateContextFormatter().run(), new MovedCommitNote());
-    const planner = workingCopy ? world.workingCopy : world.planner;
-    const streamer = new AgentAskStreamer(planner, prompts, answerer, cleaner, new ErrorEventFactory(logger), logger, failure);
+    const streamer = new AgentAskStreamer(world.planner, prompts, answerer, cleaner, new ErrorEventFactory(logger), logger, failure);
     const sink = new EventSink();
     await streamer.stream(createRequest.run(overrides), sink, signal);
     return { sink, cleaner, logger };
@@ -108,22 +105,19 @@ describe("AgentAskStreamer", function () {
     assert.deepStrictEqual(logger.errors, ["session setup failed: git fetch failed"]);
   });
 
-  it("announces the mode of a working-copy session", async function () {
-    const { sink } = await run(new AgentAnswerer([]), { localRepoId, model: "opus" }, undefined, true);
-
-    assert.deepStrictEqual(sink.events[0], { type: "session", sessionId: firstId, mode: "working-copy", model: "opus" });
-  });
-
   it("shows the reason a session can't be set up when the reviewer can fix it", async function () {
-    const { sink } = await run(new AgentAnswerer([]), {}, undefined, true);
+    const { sink } = await run(new AgentAnswerer([]), { target: createRequest.commitTarget(missingSha) });
 
     assert.deepStrictEqual(sink.events, [
-      { type: "error", message: "Choose a local working copy for this repository in the settings first." },
+      {
+        type: "error",
+        message: `The backend could not fetch commit ${missingSha} from Forgejo. It may be gone after a force push; reload the page and ask again. If it persists, check the backend's Forgejo token.`,
+      },
     ]);
   });
 
   it("doesn't log a reason the reviewer can fix", async function () {
-    const { logger } = await run(new AgentAnswerer([]), {}, undefined, true);
+    const { logger } = await run(new AgentAnswerer([]), { target: createRequest.commitTarget(missingSha) });
 
     assert.deepStrictEqual(logger.errors, []);
   });

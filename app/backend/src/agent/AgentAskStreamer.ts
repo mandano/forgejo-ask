@@ -13,7 +13,7 @@ import type AgentRunDto from "./AgentRunDto";
 import type AgentSessionDto from "./AgentSessionDto";
 
 /**
- * The agent modes (`checkout`, `working-copy`): answers in the session its planner sets up. Sends
+ * The agent mode (`checkout`): answers in the session its planner sets up. Sends
  * the `session` event first, with the session's mode and the request's model (a follow-up's model is
  * its session's, which `SessionModelCheck` ensures), then the deltas and tool calls, then `done` or `error`. A new session whose first
  * answer doesn't complete is deleted right away, because the browser keeps no thread for it and

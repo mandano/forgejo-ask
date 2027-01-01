@@ -6,8 +6,8 @@ import type TransportListenerInterface from "./TransportListenerInterface";
 import type TransportRequestDto from "./TransportRequestDto";
 
 /**
- * Sends through `GM_xmlhttpRequest`, for a Forgejo served over https, where `fetch` to the
- * http backend would be blocked as mixed content. Text arrives with each progress event;
+ * Sends through `GM_xmlhttpRequest`, which the page's scripts can't replace and which an https
+ * page doesn't block as mixed content. Text arrives with each progress event;
  * a manager that fills `responseText` only at the end shows the answer at once. Tampermonkey is
  * one, so it gets `GmStreamTransport` instead.
  */

@@ -11,7 +11,6 @@ import AskContext from "./AskContext";
 import CheckoutModeContext from "./CheckoutModeContext";
 import type DataContext from "./DataContext";
 import DiffModeContext from "./DiffModeContext";
-import WorkingCopyModeContext from "./WorkingCopyModeContext";
 
 /** Answers a question in the mode it asks for. Only the allowed modes are wired, so a disabled mode needs none of its credentials. */
 export default class ModesContext {
@@ -53,11 +52,6 @@ export default class ModesContext {
       const checkout = new CheckoutModeContext(this._data, ask, agent);
       const checkoutStreamer = checkout.streamer();
       streamers.set("checkout", checkoutStreamer);
-    }
-    if (config.modes.includes("working-copy")) {
-      const workingCopy = new WorkingCopyModeContext(config, this._data, ask, agent);
-      const workingCopyStreamer = workingCopy.streamer();
-      streamers.set("working-copy", workingCopyStreamer);
     }
 
     return streamers;
