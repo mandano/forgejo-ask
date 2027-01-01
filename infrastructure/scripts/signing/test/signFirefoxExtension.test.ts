@@ -94,4 +94,24 @@ describe("signFirefoxExtension.sh", function () {
 
     assert.ok(output.includes("arguments=run in-container -- npm run sign --workspace firefox-extension\n"), output);
   });
+
+  it("submits the listed version in the CI image when asked to", function () {
+    const { output } = world.run({ WEB_EXT_API_KEY: "user:1", WEB_EXT_API_SECRET: "secret" }, ["submit"]);
+
+    assert.ok(output.includes("arguments=run in-container -- npm run submit --workspace firefox-extension\n"), output);
+  });
+
+  it("reads the keys from the keyring for a submission too", function () {
+    world.storeInKWallet("WEB_EXT_API_KEY", "user:1");
+    world.storeInKWallet("WEB_EXT_API_SECRET", "secret");
+    const { output } = world.run({}, ["submit"]);
+
+    assert.ok(output.includes("key=user:1 secret=secret\n"), output);
+  });
+
+  it("refuses a task it doesn't know and starts nothing", function () {
+    const { exitCode, output } = world.run({ WEB_EXT_API_KEY: "user:1", WEB_EXT_API_SECRET: "secret" }, ["publish"]);
+
+    assert.deepStrictEqual([exitCode, output.includes("arguments=")], [2, false]);
+  });
 });

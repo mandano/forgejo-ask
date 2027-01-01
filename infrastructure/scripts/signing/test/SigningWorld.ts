@@ -38,10 +38,10 @@ export default class SigningWorld {
     this.write(`secret-service/forgejo-ask/${name}`, value);
   }
 
-  public run(env: Record<string, string> = {}): SigningRunDto {
+  public run(env: Record<string, string> = {}, args: string[] = []): SigningRunDto {
     const script = path.join(this._folder, SigningWorld.SCRIPT);
     const programs = path.join(this._folder, "bin");
-    const result = spawnSync("/bin/sh", [script], { encoding: "utf8", env: { ...env, PATH: `${programs}:/usr/bin:/bin` } });
+    const result = spawnSync("/bin/sh", [script, ...args], { encoding: "utf8", env: { ...env, PATH: `${programs}:/usr/bin:/bin` } });
     return { exitCode: result.status ?? undefined, output: `${result.stdout}${result.stderr}` };
   }
 

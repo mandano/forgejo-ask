@@ -11,5 +11,7 @@ test("the settings of the Chrome extension", async function ({ page, run, pullRe
   await settings.open();
 
   await expect(settings.host).toBeAttached();
-  await new ShotFile(page, "extension-settings").takeWindow();
+  // Only the dialog: the page behind it shows Forgejo's header with its logo, which would need an attribution.
+  const dialog = await settings.dialogBox();
+  await new ShotFile(page, "extension-settings").takeBox(dialog);
 });

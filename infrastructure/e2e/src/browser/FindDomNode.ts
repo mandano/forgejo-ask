@@ -1,14 +1,25 @@
 import type DomNodeDto from "./DomNodeDto";
 
-/** Finds an input inside the shadow root of the element with the given class, in the debugger's view of a page. */
+/** Finds a node inside the shadow root of the element with the given class, in the debugger's view of a page. */
 export default class FindDomNode {
   public constructor(private readonly _hostClass: string) {}
 
   public input(root: DomNodeDto, type: string): number | undefined {
-    const host = this.all(root).find((node) => this.attribute(node, "class") === this._hostClass);
-    const nodes = (host?.shadowRoots ?? []).flatMap((shadow) => this.all(shadow));
+    const nodes = this.inShadowRoot(root);
     const input = nodes.find((node) => node.nodeName === "INPUT" && this.attribute(node, "type") === type);
     return input?.nodeId;
+  }
+
+  /** The element with `role="dialog"`. */
+  public dialog(root: DomNodeDto): number | undefined {
+    const nodes = this.inShadowRoot(root);
+    const dialog = nodes.find((node) => this.attribute(node, "role") === "dialog");
+    return dialog?.nodeId;
+  }
+
+  private inShadowRoot(root: DomNodeDto): DomNodeDto[] {
+    const host = this.all(root).find((node) => this.attribute(node, "class") === this._hostClass);
+    return (host?.shadowRoots ?? []).flatMap((shadow) => this.all(shadow));
   }
 
   /** The node and everything below it, but nothing in other shadow roots. */
