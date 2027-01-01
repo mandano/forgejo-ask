@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The source of icon-*.png: a speech bubble with angle brackets. -->
+  <path fill="#c2410c" d="M6 2h20a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5H15l-7 6v-6H6a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5z"/>
+  <path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M12 8.5 7 13.5l5 5M20 8.5l5 5-5 5"/>
+</svg>

@@ -1,0 +1,60 @@
+{
+  "name": "forgejo-ask",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "workspaces": [
+    "app/shared",
+    "app/backend",
+    "app/client/userscript",
+    "app/client/extension/common",
+    "app/client/extension/chrome",
+    "app/client/extension/firefox"
+  ],
+  "engines": {
+    "node": ">=26",
+    "npm": "11.21.3"
+  },
+  "scripts": {
+    "prepare": "if [ -d .githooks ]; then git config core.hooksPath .githooks 2>/dev/null || true; fi",
+    "in-container": "podman run --rm --interactive --tty=false --userns=keep-id --env HOME=/tmp --env NPM_CONFIG_CACHE=/npm-cache --env GIT_CONFIG_COUNT=2 --env GIT_CONFIG_KEY_0=user.name --env GIT_CONFIG_VALUE_0=\"$(git config user.name)\" --env GIT_CONFIG_KEY_1=user.email --env GIT_CONFIG_VALUE_1=\"$(git config user.email)\" --volume \"$HOME/.npm:/npm-cache\" --volume \"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"):$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\" --workdir \"$PWD\" ${IN_CONTAINER_FLAGS:-} docker.io/library/node:26.15.1-bookworm",
+    "in-e2e-container": "podman run --rm --interactive --tty=false --userns=keep-id --env HOME=/tmp --env NPM_CONFIG_CACHE=/npm-cache --volume \"$HOME/.npm:/npm-cache\" --volume \"$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\"):$(dirname \"$(git rev-parse --path-format=absolute --git-common-dir)\")\" --workdir \"$PWD\" localhost/forgejo-ask-e2e:3",
+    "build:e2e-image": "podman build --file infrastructure/containerfiles/e2e/Containerfile --ignorefile infrastructure/containerfiles/e2e/.containerignore --tag localhost/forgejo-ask-e2e:3 .",
+    "test:e2e": "npm run build:backend && playwright test --config infrastructure/e2e/playwright.config.ts",
+    "showcase:screenshots": "npm run build:backend && playwright test --config infrastructure/e2e/showcase.config.ts",
+    "start:backend": "node --env-file-if-exists=.env --import tsx app/backend/src/main.ts",
+    "build:backend": "npm run build --workspace backend",
+    "build:container": "sh infrastructure/containerfiles/backend/build.sh",
+    "start:container": "node --env-file-if-exists=.env --import tsx app/backend/src/container/main.ts",
+    "build:userscript": "npm run build --workspace userscript",
+    "build:chrome-extension": "npm run build --workspace chrome-extension",
+    "build:firefox-extension": "npm run build --workspace firefox-extension",
+    "build:extensions": "npm run build:chrome-extension && npm run build:firefox-extension",
+    "package:backend": "node --import tsx infrastructure/scripts/npm-package/src/runStageBackendPackage.ts",
+    "package:chrome-extension": "npm run package --workspace chrome-extension",
+    "package:firefox-extension": "npm run package --workspace firefox-extension",
+    "package:firefox-source": "npm run source --workspace firefox-extension",
+    "sign:firefox-extension": "sh infrastructure/scripts/signing/src/signFirefoxExtension.sh",
+    "test:units": "node --import tsx --test \"app/backend/test/**/*.test.ts\" \"app/shared/test/**/*.test.ts\" \"app/client/userscript/test/**/*.test.ts\" \"app/client/extension/common/test/**/*.test.ts\" \"app/client/extension/chrome/test/**/*.test.ts\" \"app/client/extension/firefox/test/**/*.test.ts\" \"infrastructure/tooling/test/**/*.test.ts\" \"infrastructure/scripts/*/test/**/*.test.ts\" \"infrastructure/e2e/test/**/*.test.ts\"",
+    "lint": "eslint .",
+    "lint:file": "eslint",
+    "typecheck": "tsc --noEmit",
+    "versioning:generate-changesets": "node --import tsx infrastructure/scripts/versioning/src/runGenerateChangesets.ts",
+    "versioning:release": "sh infrastructure/scripts/versioning/release.sh",
+    "versioning:verify-tags": "node --import tsx infrastructure/scripts/versioning/src/runVerifyReleaseTags.ts",
+    "versioning:version": "node --import tsx infrastructure/scripts/versioning/src/runVersion.ts"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "web-ext": "^10.10.0"
+  }
+}

@@ -1,0 +1,14 @@
+.idea/
+node_modules/
+.env
+app/client/userscript/dist/
+app/backend/dist/
+app/client/extension/chrome/dist/
+app/client/extension/firefox/dist/
+app/client/extension/chrome/artifacts/
+app/client/extension/firefox/artifacts/
+.playwright-mcp/
+playwright-report/
+test-results/
+.worktrees/
+app/backend/package/

@@ -1,0 +1,22 @@
+{
+  "name": "userscript",
+  "version": "0.4.15",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "node --import tsx build.ts",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "exports": {
+    "./test/*": "./test/*.ts",
+    "./*": "./src/*.ts"
+  },
+  "devDependencies": {
+    "@forgejo-ask/shared": "*",
+    "linkedom": "^0.18.15"
+  }
+}

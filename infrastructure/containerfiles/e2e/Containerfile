@@ -1,0 +1,30 @@
+# The job image of the browser tests: the Node of CI, Playwright's Chromium (full and headless shell)
+# and Firefox with their system libraries, and a Forgejo binary of the LTS version, checked against its
+# published SHA-256. Build it with `npm run build:e2e-image`, run the suite in it with
+# `npm run in-e2e-container -- npm run test:e2e`.
+#
+# Raise LABEL version whenever this file changes, together with the `forgejo-ask-e2e:<n>` tag in the
+# root package.json (infrastructure/tooling/test/E2eImage.test.ts checks both, and that
+# PLAYWRIGHT_VERSION equals @playwright/test in package-lock.json).
+
+FROM docker.io/library/node:26.15.1-bookworm
+
+ARG PLAYWRIGHT_VERSION=1.66.1
+ARG FORGEJO_VERSION=15.0.14
+ARG FORGEJO_SHA256=94196168d6cbe0046450f480160a2025d8f310a0da9f67c275e6db2ee8855031
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+# The browsers go into a fixed path every user can read, so the image runs as root (CI) and as
+# your user (--userns=keep-id locally). The headless shell runs the userscript's specs; it can't load
+# extensions, so the Chrome extension's specs need the full Chromium.
+RUN npx --yes playwright@${PLAYWRIGHT_VERSION} install --with-deps chromium firefox \
+  && chmod -R a+rX /ms-playwright \
+  && rm -rf /var/lib/apt/lists/* /root/.npm
+
+RUN curl -fsSL -o /usr/local/bin/forgejo \
+    "https://codeberg.org/forgejo/forgejo/releases/download/v${FORGEJO_VERSION}/forgejo-${FORGEJO_VERSION}-linux-amd64" \
+  && echo "${FORGEJO_SHA256}  /usr/local/bin/forgejo" | sha256sum --check \
+  && chmod 755 /usr/local/bin/forgejo
+
+LABEL version="3"

@@ -1,0 +1,91 @@
+name: Release the backend
+run-name: Release ${{ github.ref_name }}
+# Publishes the backend's package as a GitHub release, where install.sh and `forgejo-ask update`
+# download it. By hand, choose the release tag under "Use workflow from", for a tag whose run is missing.
+#
+# Only the backend gets releases: `releases/latest/download/forgejo-ask.tgz` has to be its package.
+on:
+  push:
+    tags:
+      - 'backend@*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs the dependencies' code, so it gets no right to write to the repository.
+  Package:
+    runs-on: ubuntu-latest
+    # The image of `npm run in-container`.
+    container:
+      image: docker.io/library/node:26.15.1-bookworm
+    steps:
+      # The whole history and the tags: the version comes from them.
+      - name: Check out the release
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The checkout belongs to the runner's user, not the container's, and git refuses such a folder.
+      - name: Let git read the checkout
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install dependencies
+        run: |
+          npm ci
+
+      - name: Check that this is the tagged version
+        run: |
+          version=$(npm run --silent versioning:version -- backend --label)
+          if [ "$GITHUB_REF_NAME" != "backend@$version" ]; then
+            echo "$GITHUB_REF_NAME isn't the release tag of this commit, which is backend $version." >&2
+            exit 1
+          fi
+
+      # Packaging refuses a bundle with an npm package's code in it, Anthropic's included.
+      - name: Package the backend
+        run: |
+          npm run build:backend
+          npm run package:backend
+          npm pack ./app/backend/package
+          mv forgejo-ask-*.tgz forgejo-ask.tgz
+
+      - name: Hand over the package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: backend-package
+          path: forgejo-ask.tgz
+          if-no-files-found: error
+
+  Release:
+    needs: Package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Get the package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: backend-package
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTES: |
+            Install it with `install.sh`, or update with `forgejo-ask update`; see the Readme.
+
+            The package contains only Forgejo Ask's own code. Installing it downloads the Claude Agent SDK and Claude Code from Anthropic's npm packages, under Anthropic's Commercial Terms of Service.
+        # Only the highest version becomes the latest release. A run by hand for an older tag would
+        # otherwise make every installation go back to it.
+        run: |
+          releases=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
+          highest=$(printf '%s\n' "$releases" "$GITHUB_REF_NAME" | sort -V | tail -n 1)
+          latest=false
+          if [ "$highest" = "$GITHUB_REF_NAME" ]; then
+            latest=true
+          fi
+          gh release create "$GITHUB_REF_NAME" forgejo-ask.tgz --verify-tag --latest="$latest" --title "$GITHUB_REF_NAME" --notes "$NOTES" --generate-notes
