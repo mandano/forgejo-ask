@@ -1,6 +1,6 @@
 {
   "name": "firefox-extension",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -12,6 +12,7 @@
     "package": "npm run build && web-ext lint --source-dir dist && web-ext build --source-dir dist --artifacts-dir artifacts --filename \"forgejo-ask-firefox-{version}.zip\" --overwrite-dest",
     "source": "node --import tsx source.ts",
     "sign": "node --import tsx sign.ts",
+    "submit": "node --import tsx submit.ts",
     "test": "node --import tsx --test \"test/**/*.test.ts\""
   },
   "dependencies": {

@@ -35,6 +35,7 @@
     "package:firefox-extension": "npm run package --workspace firefox-extension",
     "package:firefox-source": "npm run source --workspace firefox-extension",
     "sign:firefox-extension": "sh infrastructure/scripts/signing/src/signFirefoxExtension.sh",
+    "submit:firefox-extension": "sh infrastructure/scripts/signing/src/signFirefoxExtension.sh submit",
     "test:units": "node --import tsx --test \"app/backend/test/**/*.test.ts\" \"app/shared/test/**/*.test.ts\" \"app/client/userscript/test/**/*.test.ts\" \"app/client/extension/common/test/**/*.test.ts\" \"app/client/extension/chrome/test/**/*.test.ts\" \"app/client/extension/firefox/test/**/*.test.ts\" \"infrastructure/tooling/test/**/*.test.ts\" \"infrastructure/scripts/*/test/**/*.test.ts\" \"infrastructure/e2e/test/**/*.test.ts\"",
     "lint": "eslint .",
     "lint:file": "eslint",

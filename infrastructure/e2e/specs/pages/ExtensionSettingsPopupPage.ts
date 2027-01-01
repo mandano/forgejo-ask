@@ -32,6 +32,26 @@ export default class ExtensionSettingsPopupPage {
     await session.detach();
   }
 
+  /** Where the dialog is in the window, without the dimmed page around it. */
+  public async dialogBox(): Promise<{ x: number; y: number; width: number; height: number }> {
+    const session = await this._page.context().newCDPSession(this._page);
+    const { root } = await session.send("DOM.getDocument", { depth: -1, pierce: true });
+    const find = new FindDomNode(ExtensionSettingsPopupPage.HOST_CLASS);
+    const nodeId = find.dialog(root);
+    if (nodeId === undefined) {
+      throw new Error("The settings popup has no dialog");
+    }
+
+    const { model } = await session.send("DOM.getBoxModel", { nodeId });
+    await session.detach();
+    const [x, y] = model.border;
+    if (x === undefined || y === undefined) {
+      throw new Error("The settings popup's dialog has no box");
+    }
+
+    return { x, y, width: model.width, height: model.height };
+  }
+
   private async fill(session: CDPSession, type: string, value: string): Promise<void> {
     const { root } = await session.send("DOM.getDocument", { depth: -1, pierce: true });
     const find = new FindDomNode(ExtensionSettingsPopupPage.HOST_CLASS);

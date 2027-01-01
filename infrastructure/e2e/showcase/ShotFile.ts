@@ -23,8 +23,9 @@ export default class ShotFile {
     await this.take(elements, ShotFile.MARGIN);
   }
 
-  public async takeWindow(): Promise<void> {
-    await this._page.screenshot({ path: this.path, animations: "disabled", caret: "hide" });
+  /** A part of the window, for an element no locator reaches. */
+  public async takeBox(clip: { x: number; y: number; width: number; height: number }): Promise<void> {
+    await this._page.screenshot({ path: this.path, clip, animations: "disabled", caret: "hide" });
   }
 
   private async take(elements: Locator[], margin: number): Promise<void> {
