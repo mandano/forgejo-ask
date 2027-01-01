@@ -15,7 +15,7 @@ describe("FirefoxManifest", function () {
   });
 
   it("needs the first Firefox that shows what an add-on sends", function () {
-    assert.strictEqual(manifest.browser_specific_settings.gecko.strict_min_version, "140.0");
+    assert.strictEqual(manifest.browser_specific_settings.gecko.strict_min_version, "142.0");
   });
 
   it("declares that page content leaves the browser", function () {

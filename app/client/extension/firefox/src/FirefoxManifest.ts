@@ -17,8 +17,12 @@ type FirefoxExtensionManifest = ExtensionManifest & {
 export default class FirefoxManifest {
   /** Never change it after a signed release: Firefox would take the result for another add-on, without the settings. */
   public static readonly ID = "forgejo-ask@forgejo-ask";
-  /** The first version that shows `DATA_SENT` when the add-on is installed. An older one would need a consent page of our own. */
-  public static readonly MINIMUM_VERSION = "140.0";
+  /**
+   * The first version that shows `DATA_SENT` when the add-on is installed, on every platform: the desktop
+   * does since 140, Firefox for Android since 142, and this minimum counts for both. An older one would
+   * need a consent page of our own.
+   */
+  public static readonly MINIMUM_VERSION = "142.0";
   /**
    * What leaves the browser, in Mozilla's terms: the diff or file and the question. They go to the user's
    * own backend, but Mozilla counts everything handled outside the browser, and the backend passes them to the model.
