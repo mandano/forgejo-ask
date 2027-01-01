@@ -1,0 +1,20 @@
+{
+  "name": "backend",
+  "version": "0.7.7",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "esbuild main=src/main.ts gateway=src/gateway/main.ts bridges=src/gateway/bridges.ts gatewayProbe=src/gateway/probe.ts units=src/service/main.ts trial=src/service/trial/main.ts --bundle --platform=node --format=esm --target=node26 --packages=external --alias:@forgejo-ask/shared=../shared/src --keep-names --outdir=dist --out-extension:.js=.mjs",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.352",
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@forgejo-ask/shared": "*",
+    "openai": "^7.80.0"
+  }
+}

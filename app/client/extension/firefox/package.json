@@ -1,0 +1,20 @@
+{
+  "name": "firefox-extension",
+  "version": "0.1.14",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "node --import tsx build.ts",
+    "package": "npm run build && web-ext lint --source-dir dist && web-ext build --source-dir dist --artifacts-dir artifacts --filename \"forgejo-ask-firefox-{version}.zip\" --overwrite-dest",
+    "source": "node --import tsx source.ts",
+    "sign": "node --import tsx sign.ts",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@forgejo-ask/extension": "*"
+  }
+}

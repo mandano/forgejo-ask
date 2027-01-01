@@ -1,0 +1,31 @@
+# The backend's image for the installed service, built on the user's machine by forgejo-ask.sh. The
+# build context is the unpacked npm package `forgejo-ask`, which this file is a part of. It has to
+# give the same runtime as infrastructure/containerfiles/backend/Containerfile, which builds from a
+# checkout; test/service/Containerfile.test.ts compares the two.
+
+FROM docker.io/library/node:26-slim
+# First, so every layer has it: forgejo-ask.sh finds the images to remove by this label, also those a
+# failed or repeated build left without a name.
+LABEL org.opencontainers.image.title="forgejo-ask-service"
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json npm-shrinkwrap.json ./
+# `npm ci` in the package's own folder gives exactly the locked versions, and only this platform's
+# Claude Code binary, which `npm install forgejo-ask` doesn't.
+RUN npm ci --omit=dev && npm cache clean --force
+COPY app/backend/dist app/backend/dist
+# The named volumes copy these folders' owner on first use, so the container's user can write to them.
+RUN mkdir /data /sockets && chown node:node /data /sockets
+USER node
+ENV NODE_ENV=production \
+    FORGEJO_ASK_HOST=0.0.0.0 \
+    FORGEJO_ASK_DATA_DIR=/data \
+    FORGEJO_ASK_KEYRING=off \
+    CLAUDE_CODE_TMPDIR=/tmp/claude-code
+ARG FORGEJO_ASK_VERSION=unknown
+LABEL org.opencontainers.image.version="$FORGEJO_ASK_VERSION"
+ENV FORGEJO_ASK_VERSION=$FORGEJO_ASK_VERSION
+EXPOSE 8787
+CMD ["node", "app/backend/dist/main.mjs"]

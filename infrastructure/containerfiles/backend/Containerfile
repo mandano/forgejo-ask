@@ -1,0 +1,61 @@
+# The backend in a container. Build with `npm run build:container` (build.sh) and
+# start with `npm run start:container`. The image holds no secret and no repository content:
+# `.env` is passed in at run time, and `.containerignore` keeps it out of the build context.
+# The build context is the repository root. Podman only finds a `.containerignore` there on its
+# own, so `build:container` passes the one next to this file with `--ignorefile`.
+
+FROM docker.io/library/node:26-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json tsconfig.json ./
+# npm checks the lockfile against every workspace's manifest, so all of them are needed.
+COPY app/shared/package.json app/shared/
+COPY app/backend/package.json app/backend/
+COPY app/client/userscript/package.json app/client/userscript/
+COPY app/client/extension/common/package.json app/client/extension/common/
+COPY app/client/extension/chrome/package.json app/client/extension/chrome/
+COPY app/client/extension/firefox/package.json app/client/extension/firefox/
+RUN npm ci --workspace backend --include-workspace-root
+COPY app/shared/src app/shared/src
+COPY app/backend/src app/backend/src
+RUN npm run build:backend
+
+FROM docker.io/library/node:26-slim
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY app/shared/package.json app/shared/
+COPY app/backend/package.json app/backend/
+COPY app/client/userscript/package.json app/client/userscript/
+COPY app/client/extension/common/package.json app/client/extension/common/
+COPY app/client/extension/chrome/package.json app/client/extension/chrome/
+COPY app/client/extension/firefox/package.json app/client/extension/firefox/
+# Installs the backend's runtime packages only, among them the Claude Code binary for this
+# platform as part of @anthropic-ai/claude-agent-sdk.
+RUN npm ci --omit=dev --workspace backend && npm cache clean --force
+# The backend, and what the launcher adds around it: the gateway container's program and the bridges
+# that connect the backend's container, which has no network, to it (Readme, "Run the backend in a container").
+COPY --from=build /app/app/backend/dist app/backend/dist
+# The named volumes copy these folders' owner on first use, so the container's user can write to them.
+RUN mkdir /data /sockets && chown node:node /data /sockets
+USER node
+# The launcher reads the keyring on the host; the container has none, so it doesn't look.
+# Claude Code's temp folder is otherwise /tmp/claude-<uid>, which a local root mounted below /tmp
+# would leave owned by root (podman creates the mount points), and Claude Code refuses it then.
+ENV NODE_ENV=production \
+    FORGEJO_ASK_HOST=0.0.0.0 \
+    FORGEJO_ASK_DATA_DIR=/data \
+    FORGEJO_ASK_KEYRING=off \
+    CLAUDE_CODE_TMPDIR=/tmp/claude-code
+# Passed in by build.sh: the version from `npm run versioning:version -- backend --label` and the
+# commit. They come last, so a new version doesn't rebuild the layers above. The backend logs
+# FORGEJO_ASK_VERSION at startup.
+ARG FORGEJO_ASK_VERSION=unknown
+ARG FORGEJO_ASK_REVISION=unknown
+LABEL org.opencontainers.image.title="forgejo-ask-backend" \
+      org.opencontainers.image.version="$FORGEJO_ASK_VERSION" \
+      org.opencontainers.image.revision="$FORGEJO_ASK_REVISION"
+ENV FORGEJO_ASK_VERSION=$FORGEJO_ASK_VERSION
+EXPOSE 8787
+CMD ["node", "app/backend/dist/main.mjs"]
