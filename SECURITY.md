@@ -34,6 +34,11 @@ What an injection can still do:
 - Connections to the backend are plain http. They don't leave your computer.
 - The browser extension sends your requests from its background. That fetches only the `/v1/…` paths of the backend address in your settings, so a page of an added site can't use it to reach another service on your computer.
 
+### Where the backend comes from
+
+- `install.sh` and `forgejo-ask update` use a package from the releases on GitHub only if its build attestation says that this repository's release workflow built it from the release's tag. A package that was uploaded by hand or swapped in a release is refused. "Where the backend's package comes from" in the Readme has the details.
+- **That doesn't cover** a malicious tag or commit in this repository, an older release offered as the latest, a package from an npm registry you name, `install.sh` itself, or the images the build starts from (Node, and Anthropic's npm packages).
+
 ### What isn't protected
 
 - **From programs running as your own user.** They can read the podman secrets, which are stored unencrypted (a trial with `install.sh --try` stores none), `.env`, the backend's environment and the browser's profile. The desktop keyring protects keys only while they aren't in use.
@@ -56,6 +61,7 @@ Reports about these are especially welcome:
 - a website using the backend or learning the shared secret
 - an answer running script in the Forgejo page
 - a secret in a log, a URL, a process list or an image
+- `install.sh` or `forgejo-ask update` using a package that the release workflow didn't build
 - anything left behind after Resolve, `forgejo-ask uninstall` or the end of a trial (`install.sh --try`)
 
 A prompt injection that only changes an answer's text is expected, as described above.

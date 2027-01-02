@@ -7,9 +7,12 @@ import type InstallRunDto from "./InstallRunDto";
 /**
  * A temporary home folder for `install.sh`, with doubles of `podman`, `systemctl` and `id`. The
  * podman double keeps the secrets as files and runs the fetch for real, with a double of `npm`. That
- * packs a package whose `forgejo-ask.sh` only prints what it was called with.
+ * packs a package whose `forgejo-ask.sh` only prints what it was called with. Its release has a build
+ * attestation, which the double of cosign accepts until the release is forged.
  */
 export default class InstallWorld {
+  /** The version of the package that every release holds. */
+  public static readonly VERSION = "1.2.3";
   private static readonly SCRIPT = path.join(import.meta.dirname, "../../../../install.sh");
   private readonly _folder: string;
 
@@ -21,6 +24,8 @@ export default class InstallWorld {
       fs.mkdirSync(path.join(this._folder, name));
     }
     this.write("calls", "");
+    this.write("attestation", "{}\n");
+    this.write("archive/package/package.json", `{\n  "name": "forgejo-ask",\n  "version": "${InstallWorld.VERSION}"\n}\n`);
     this.write("archive/package/app/backend/service/forgejo-ask.sh", 'echo "activated: $1"; stat -c "mode %a" "$0"\n');
     this.write(
       "archive/package/app/backend/service/trial.sh",
@@ -38,6 +43,9 @@ case "$*" in
   *Pasta*) echo "${pasta}" ;;
   "secret inspect"*) for name; do :; done; cat "${this._folder}/secrets/$name" ;;
   "secret create"*) cat > "${this._folder}/secrets/$3" ;;
+  *verify-blob-attestation*) [ ! -f "${this._folder}/forged" ] ;;
+  *sigstore.json*) cat "${this._folder}/attestation" ;;
+  "image exists"*) exit 1 ;;
   run*) while [ "$1" != sh ]; do shift; done; cd "${this._folder}/fetched" && "$@" ;;
 esac`,
     );
@@ -47,6 +55,16 @@ esac`,
   /** As on a computer that starts its services with something else. */
   public removeSystemd(): void {
     this.writeProgram("systemctl", "exit 1");
+  }
+
+  /** As a release from before the attestations. */
+  public removeAttestation(): void {
+    fs.rmSync(path.join(this._folder, "attestation"));
+  }
+
+  /** The release's package is no longer the one its workflow built. */
+  public forgeRelease(): void {
+    this.write("forged", "");
   }
 
   public storeSecret(name: string, value: string): void {

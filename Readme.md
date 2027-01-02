@@ -60,7 +60,7 @@ To keep the backend, run `sh install.sh`.
 
 `install.sh` sets up the backend for your user without a checkout, Node or an `.env` file. It builds the image from the npm package `forgejo-ask` and runs the two containers described in "Run the backend in a container", as systemd user services that start at login. "Requirements" lists what it needs.
 
-"Quickstart" has the commands. `install.sh` downloads the package from the latest [release](https://github.com/mandano/forgejo-ask/releases) on GitHub. Building the image downloads the Claude Agent SDK and Claude Code from Anthropic's npm packages, under Anthropic's Commercial Terms of Service.
+"Quickstart" has the commands. `install.sh` downloads the package from the latest [release](https://github.com/mandano/forgejo-ask/releases) on GitHub and uses it only if the project's release workflow built it (see "Where the backend's package comes from"). Building the image downloads the Claude Agent SDK and Claude Code from Anthropic's npm packages, under Anthropic's Commercial Terms of Service.
 
 The command `forgejo-ask` looks after it from then on:
 
@@ -76,7 +76,7 @@ The command `forgejo-ask` looks after it from then on:
 - **Settings** are in `~/.config/forgejo-ask/settings.env`, one `NAME=value` per line without quotes. `.env.example` describes them. Run `forgejo-ask apply` after an edit. Where this Readme says to set something in `.env` and restart the backend, do that instead. The backend's container is called `forgejo-ask-service-backend` here.
 - **Keys and tokens** are podman secrets named `forgejo-ask-<VARIABLE>`. Podman keeps them **unencrypted** in your home folder, so they are protected no better than in `.env`, and `podman inspect` shows them to your own user. `forgejo-ask help` says how to change one. The keyring isn't used here.
 - **Start at boot** instead of at login: `loginctl enable-linger`.
-- **From an npm registry** instead of GitHub: run `install.sh` with `FORGEJO_ASK_NPM_REGISTRY` set to its address, such as `https://forgejo.example.org/api/packages/<owner>/npm`. Updates then come from there too, until you delete `~/.config/forgejo-ask/registry`. If the registry wants a sign-in to read, export `FORGEJO_ASK_NPM_TOKEN` first; the token isn't stored, so `forgejo-ask update` needs it again.
+- **From an npm registry** instead of GitHub: run `install.sh` with `FORGEJO_ASK_NPM_REGISTRY` set to its address, such as `https://forgejo.example.org/api/packages/<owner>/npm`. Updates then come from there too, until you delete `~/.config/forgejo-ask/registry`. A package from a registry is taken as it is: nothing checks where it was built. If the registry wants a sign-in to read, export `FORGEJO_ASK_NPM_TOKEN` first; the token isn't stored, so `forgejo-ask update` needs it again.
 - It uses port 8787 like `npm run start:container`, so only one of the two can run unless you change `FORGEJO_ASK_PORT` of one.
 
 ## Browser extension
@@ -427,6 +427,25 @@ podman exec forgejo-ask-backend git ls-remote https://example.org/a/b.git
 ```
 
 It fails with `CONNECT tunnel failed, response 403`, and the output of `start:container` shows `denied example.org:443`. This limits where data can go, not what is sent to the allowed hosts; the recording proxy above shows that.
+
+### Where the backend's package comes from
+
+Each release from 0.8.1 on holds two files: the package `forgejo-ask.tgz` and its build attestation `forgejo-ask.tgz.sigstore.json`. The attestation is a statement, signed by GitHub while the release workflow runs, that `.github/workflows/release-backend.yaml` of this repository built exactly this file from the release's tag. It is also in Sigstore's public log.
+
+`install.sh` and `forgejo-ask update` check it before they unpack anything, and stop if it is missing or doesn't fit:
+
+- the attestation must be for the downloaded file (its SHA-256), signed for that workflow in this repository, run from the tag `backend@<version>`
+- the version in the package must be the one of that tag, and the one you named, if you named one
+
+[cosign](https://github.com/sigstore/cosign) does the check in a container of its own, from an image pinned by its digest. That image is about 150 MB, is downloaded from `ghcr.io` and is removed again afterwards, unless you had it before. cosign also fetches Sigstore's public keys from `tuf-repo-cdn.sigstore.dev`.
+
+To check a package by hand, with GitHub's own tool:
+
+```
+gh attestation verify forgejo-ask.tgz --repo mandano/forgejo-ask
+```
+
+What this shows: the package wasn't uploaded by hand or swapped in the release, for example with a stolen access token. What it doesn't show: that the source at that tag is harmless, or that the tag is one the maintainers meant to publish. Whoever can push a tag can have the workflow build it. Nor does it stop an older release from being offered as the latest. A package from an npm registry (`FORGEJO_ASK_NPM_REGISTRY`) isn't checked at all, and `install.sh` itself is only as trustworthy as the place you got it from, so read it first.
 
 ## Versions
 

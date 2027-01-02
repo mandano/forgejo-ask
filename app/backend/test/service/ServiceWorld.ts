@@ -8,7 +8,8 @@ import type ServiceRunDto from "./ServiceRunDto";
  * A temporary home folder for `forgejo-ask.sh`, with doubles of `podman`, `systemctl` and
  * `journalctl`. The podman double keeps secrets and images as files, prints a line as the unit, and
  * refuses the settings when they contain `bad`. Like podman 4.9, it replaces no missing secret. An image's id is its version. One whose tag is in `broken` never comes up.
- * The fetch runs for real, with a double of `npm` that packs what was published.
+ * The fetch runs for real, with a double of `npm` that packs what was published. A published version
+ * has a build attestation, which the double of cosign accepts until the release is forged.
  */
 export default class ServiceWorld {
   public static readonly SCRIPT = path.join(import.meta.dirname, "../../src/service/forgejo-ask.sh");
@@ -51,6 +52,17 @@ export default class ServiceWorld {
   /** What `npm pack` downloads, from wherever it is asked to. */
   public publish(version: string): void {
     this.writePackage("published/package", version);
+    this.write("attestation", "{}\n");
+  }
+
+  /** As a release from before the attestations. */
+  public removeAttestation(): void {
+    fs.rmSync(path.join(this._folder, "attestation"));
+  }
+
+  /** The release's package is no longer the one its workflow built. */
+  public forgeRelease(): void {
+    this.write("forged", "");
   }
 
   /** As after an installation from the releases on GitHub. */
@@ -127,6 +139,10 @@ case "$*" in
   "secret create --replace"*) [ -f "${folder}/secrets/$4" ] && cat > "${folder}/secrets/$4" ;;
   "secret create"*) cat > "${folder}/secrets/$3" ;;
   "secret rm"*) rm "${folder}/secrets/$3" ;;
+  *verify-blob-attestation*) [ ! -f "${folder}/forged" ] ;;
+  *sigstore.json*) cat "${folder}/attestation" ;;
+  "image exists"*) exit 1 ;;
+  "rmi ghcr.io/"*) ;;
   *"npm pack"*) while [ "$1" != sh ]; do shift; done; cd "${folder}/fetched" && "$@" ;;
   "volume exists"*) exit 0 ;;
   "images --filter"*) ls "${folder}/images" ;;
