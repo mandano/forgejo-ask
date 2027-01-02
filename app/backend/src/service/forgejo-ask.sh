@@ -18,6 +18,8 @@ command_file="$HOME/.local/bin/forgejo-ask"
 
 image_name="localhost/forgejo-ask-service"
 node_image="docker.io/library/node:26-slim"
+# Checks the build attestation. The digest is the one of v3.1.7, for every platform.
+cosign_image="ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d"
 gateway_unit="forgejo-ask-gateway.service"
 backend_unit="forgejo-ask-backend.service"
 gateway_container="forgejo-ask-service-gateway"
@@ -217,8 +219,51 @@ activate() {
   exit 1
 }
 
+# verify_package <version> <folder>: refuses the downloaded package unless the project's release
+# workflow built it. GitHub signs that statement, the build attestation, while the workflow runs,
+# and the release holds it next to the package. So a package that was put into a release by hand, or
+# changed there, is refused, and so is another version than the release's own.
+# install.sh and forgejo-ask.sh have the same function.
+# cosign checks the signature in a container of its own and sees only the attestation. Its image is
+# removed again unless it was there before.
+verify_package() {
+  built=$(tar -xzOf "$2/package.tgz" package/package.json | sed -n 's/^  "version": "\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p')
+  [ -n "$built" ] || fail "the downloaded package names no version; nothing was installed"
+  if [ "$1" != latest ] && [ "$1" != "$built" ]; then
+    fail "the release of version $1 holds version $built; nothing was installed"
+  fi
+
+  tag="backend@$built"
+  # shellcheck disable=SC2016 # The script is node's.
+  podman run --rm --network=host --log-driver=none "$node_image" node -e '
+    fetch(process.argv[1])
+      .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`HTTP ${response.status}`))))
+      .then((text) => process.stdout.write(text))
+      .catch((error) => { console.error(`${process.argv[1]}: ${error.message}`); process.exit(1); });
+  ' "https://github.com/mandano/forgejo-ask/releases/download/$tag/forgejo-ask.tgz.sigstore.json" > "$2/attestation.json" \
+    || fail "couldn't get the build attestation of version $built (releases up to 0.8.0 have none); nothing was installed"
+
+  digest=$(sha256sum "$2/package.tgz")
+  had_cosign=1
+  podman image exists "$cosign_image" || had_cosign=0
+  verified=1
+  # As the container's root, which is your own user: the attestation is readable for nobody else.
+  podman run --rm --log-driver=none --user 0 --volume "$2/attestation.json:/attestation.json:ro,Z" "$cosign_image" \
+    verify-blob-attestation --bundle /attestation.json --digest "${digest%% *}" --digestAlg sha256 --type slsaprovenance1 \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity "https://github.com/mandano/forgejo-ask/.github/workflows/release-backend.yaml@refs/tags/$tag" \
+    --certificate-github-workflow-repository mandano/forgejo-ask > /dev/null || verified=0
+  rm -f "$2/attestation.json"
+  if [ "$had_cosign" -eq 0 ]; then
+    podman rmi "$cosign_image" > /dev/null 2>&1 || true
+  fi
+  [ "$verified" -eq 1 ] || fail "the package of version $built isn't the one the project's release workflow built, see above; nothing was installed"
+  echo "Version $built was built by the project's release workflow."
+}
+
 # fetch <version> <folder>: unpacks the backend's npm package into the folder, from the releases on
-# GitHub or from $registry. install.sh and forgejo-ask.sh have the same function.
+# GitHub or from $registry. A package from GitHub is verified first; one from a registry is taken as
+# it is. install.sh and forgejo-ask.sh have the same function.
 # npm runs in a container, on the host's network because the registry may be on localhost. Its token,
 # if the registry needs one, is in that container's environment only.
 fetch() {
@@ -240,6 +285,9 @@ fetch() {
     fi
     cat forgejo-ask-*.tgz
   ' sh "$registry" "$1" > "$2/package.tgz"
+  if [ -z "$registry" ]; then
+    verify_package "$1" "$2"
+  fi
   # Readable for everyone, since the image keeps the modes and runs as another user.
   (umask 022 && tar -xzf "$2/package.tgz" -C "$2")
 }

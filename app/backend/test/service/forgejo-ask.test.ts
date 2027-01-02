@@ -251,6 +251,84 @@ describe("forgejo-ask.sh", function () {
       assert.deepStrictEqual(fetched, ["npm pack --loglevel=error --registry https://registry.example.org/ forgejo-ask@1.1.0"]);
     });
 
+    it("asks the release of the fetched version for its build attestation", function () {
+      world.install();
+      world.forgetRegistry();
+      world.publish("1.1.0");
+      const { calls } = world.run(["update"]);
+
+      assert.ok(calls.some((call) => call.includes("/releases/download/backend@1.1.0/forgejo-ask.tgz.sigstore.json")));
+    });
+
+    it("has cosign check that the release workflow built that version from its tag", function () {
+      world.install();
+      world.forgetRegistry();
+      world.publish("1.1.0");
+      const { calls } = world.run(["update"]);
+      const checks = calls.filter((call) => call.includes("verify-blob-attestation"));
+
+      assert.match(
+        checks.join("\n"),
+        /^podman run .* --digest [0-9a-f]{64} .* --certificate-identity https:\/\/github\.com\/mandano\/forgejo-ask\/\.github\/workflows\/release-backend\.yaml@refs\/tags\/backend@1\.1\.0 --certificate-github-workflow-repository mandano\/forgejo-ask$/,
+      );
+    });
+
+    it("keeps the installed version when the release workflow didn't build the package", function () {
+      world.install();
+      world.forgetRegistry();
+      world.publish("1.1.0");
+      world.forgeRelease();
+      const { exitCode } = world.run(["update"]);
+
+      assert.deepStrictEqual([exitCode, world.homeFile(".config/forgejo-ask/image")], [1, "localhost/forgejo-ask-service:1.0.0\n"]);
+    });
+
+    it("keeps the installed version when the release has no build attestation", function () {
+      world.install();
+      world.forgetRegistry();
+      world.publish("1.1.0");
+      world.removeAttestation();
+      const { exitCode } = world.run(["update"]);
+
+      assert.deepStrictEqual([exitCode, world.homeFile(".config/forgejo-ask/image")], [1, "localhost/forgejo-ask-service:1.0.0\n"]);
+    });
+
+    it("refuses a release that holds another version than its own", function () {
+      world.install();
+      world.forgetRegistry();
+      world.publish("1.1.0");
+      const { exitCode, output } = world.run(["update", "1.2.0"]);
+
+      assert.deepStrictEqual([exitCode, output.includes("the release of version 1.2.0 holds version 1.1.0")], [1, true]);
+    });
+
+    it("removes cosign's image again", function () {
+      world.install();
+      world.forgetRegistry();
+      world.publish("1.1.0");
+      const { calls } = world.run(["update"]);
+
+      assert.ok(calls.some((call) => call.startsWith("podman rmi ghcr.io/sigstore/cosign/cosign:")));
+    });
+
+    it("leaves nothing of the download behind when the package is refused", function () {
+      world.install();
+      world.forgetRegistry();
+      world.publish("1.1.0");
+      world.forgeRelease();
+      world.run(["update"]);
+
+      assert.deepStrictEqual(world.temporaryFiles(), []);
+    });
+
+    it("doesn't check a package from an npm registry", function () {
+      world.install();
+      world.publish("1.1.0");
+      const { calls } = world.run(["update"]);
+
+      assert.deepStrictEqual(calls.filter((call) => call.includes("verify-blob-attestation")), []);
+    });
+
     it("builds nothing for the version that is installed", function () {
       world.install();
       world.publish("1.0.0");

@@ -115,6 +115,55 @@ describe("install.sh", function () {
     assert.match(calls, /^npm pack --loglevel=error https:\/\/github\.com\/mandano\/forgejo-ask\/releases\/latest\/download\/forgejo-ask\.tgz$/m);
   });
 
+  it("asks the release of the fetched version for its build attestation", function () {
+    const { calls } = create().run(answers);
+
+    assert.ok(calls.includes(`/releases/download/backend@${InstallWorld.VERSION}/forgejo-ask.tgz.sigstore.json`));
+  });
+
+  it("has cosign check that the release workflow built that version from its tag", function () {
+    const { calls } = create().run(answers);
+
+    assert.match(
+      calls,
+      /^run .* verify-blob-attestation .* --digest [0-9a-f]{64} .* --certificate-identity https:\/\/github\.com\/mandano\/forgejo-ask\/\.github\/workflows\/release-backend\.yaml@refs\/tags\/backend@1\.2\.3 --certificate-github-workflow-repository mandano\/forgejo-ask$/m,
+    );
+  });
+
+  it("stores nothing when the release workflow didn't build the package", function () {
+    const installed = create();
+    installed.forgeRelease();
+    const { exitCode } = installed.run(answers);
+
+    assert.deepStrictEqual([exitCode, installed.stored(), installed.temporaryFiles()], [1, [], []]);
+  });
+
+  it("stores nothing when the release has no build attestation", function () {
+    const installed = create();
+    installed.removeAttestation();
+    const { exitCode } = installed.run(answers);
+
+    assert.deepStrictEqual([exitCode, installed.stored(), installed.temporaryFiles()], [1, [], []]);
+  });
+
+  it("refuses a release that holds another version than its own", function () {
+    const { exitCode, output } = create().run(answers, {}, ["9.9.9"]);
+
+    assert.deepStrictEqual([exitCode, output.includes("the release of version 9.9.9 holds version 1.2.3")], [1, true]);
+  });
+
+  it("removes cosign's image again", function () {
+    const { calls } = create().run(answers);
+
+    assert.match(calls, /^rmi ghcr\.io\/sigstore\/cosign\/cosign:/m);
+  });
+
+  it("doesn't check a package from an npm registry", function () {
+    const { calls } = create().run(answers, { FORGEJO_ASK_NPM_REGISTRY: "https://registry.example.org" });
+
+    assert.doesNotMatch(calls, /verify-blob-attestation/);
+  });
+
   it("stores no registry when none was named", function () {
     const installed = create();
     installed.run(answers);
@@ -200,6 +249,14 @@ describe("install.sh", function () {
       assert.match(output, /a trial needs a Claude API key/);
     });
 
+    it("starts no trial when the release workflow didn't build the package", function () {
+      const installed = create();
+      installed.forgeRelease();
+      const { exitCode, output } = installed.run(answers, {}, ["--try"]);
+
+      assert.deepStrictEqual([exitCode, output.includes("tried:"), installed.temporaryFiles()], [1, false, []]);
+    });
+
     it("fetches the version that was named", function () {
       const { calls } = create().run(answers, {}, ["--try", "1.2.3"]);
 
@@ -207,14 +264,20 @@ describe("install.sh", function () {
     });
   });
 
-  it("fetches the package the way forgejo-ask.sh does", function () {
-    const root = path.join(import.meta.dirname, "../../../..");
-    const [installer = "", command = ""] = ["install.sh", "app/backend/src/service/forgejo-ask.sh"].map(function (name) {
-      const script = fs.readFileSync(path.join(root, name), "utf8");
-      const fetch = /^fetch\(\) \{\n.*?^\}/ms.exec(script);
-      return fetch === null ? "" : fetch[0];
-    });
+  for (const [what, pattern] of [
+    ["fetches the package", /^fetch\(\) \{\n.*?^\}/ms],
+    ["verifies the package", /^verify_package\(\) \{\n.*?^\}/ms],
+    ["uses cosign's image", /^cosign_image=.*$/m],
+  ] as const) {
+    it(`${what} the way forgejo-ask.sh does`, function () {
+      const root = path.join(import.meta.dirname, "../../../..");
+      const [installer = "", command = ""] = ["install.sh", "app/backend/src/service/forgejo-ask.sh"].map(function (name) {
+        const script = fs.readFileSync(path.join(root, name), "utf8");
+        const found = pattern.exec(script);
+        return found === null ? "" : found[0];
+      });
 
-    assert.strictEqual(command, installer);
-  });
+      assert.deepStrictEqual([command === "", command], [false, installer]);
+    });
+  }
 });
